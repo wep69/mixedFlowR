@@ -27,10 +27,30 @@ A \code{mixedflow_covariance} specification.
 Specify a covariance structure
 }
 \examples{
-# Example 1: discrete AR(1)
-mixed_covariance("ar1", "time", "subject")
-# Example 2: continuous AR(1)
+# Example 1: discrete AR(1) specification for visit data (own data)
+library(mixedFlowR)
+set.seed(101)
+d1 <- expand.grid(subject = factor(1:10), visit = 0:4)
+d1$y <- rnorm(nrow(d1))
+mixed_covariance("ar1", "visit", "subject")
+# Example 2: continuous-time AR(1) for irregular days (own data)
+library(mixedFlowR)
+set.seed(102)
+d2 <- expand.grid(plant = factor(1:10), day = c(0, 2, 5, 9))
+d2$y <- rnorm(nrow(d2))
 mixed_covariance("car1", "day", "plant")
-# Example 3: Matern spatial structure
-mixed_covariance("mat", group="field", spatial=c("row","col"))
+# Example 3: Matern spatial specification for a field grid (own data)
+library(mixedFlowR)
+set.seed(103)
+d3 <- expand.grid(row = 1:5, col = 1:5)
+d3$field <- factor(1)
+d3$yield <- rnorm(nrow(d3), 20, 2)
+mixed_covariance("mat", group = "field", spatial = c("row", "col"))
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Verbeke, G. and Molenberghs, G. (2000). \emph{Linear Mixed Models for
+Longitudinal Data}. Springer, New York.
 }

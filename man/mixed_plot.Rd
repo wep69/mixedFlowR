@@ -7,7 +7,7 @@
 mixed_plot(
   object,
   type = c("raw", "residuals", "fixed", "random", "curve", "covariance", "bootstrap",
-    "spatial"),
+    "spatial", "main", "factorial", "forest", "caterpillar", "shrinkage"),
   x = NULL,
   y = NULL,
   by = NULL,
@@ -17,13 +17,16 @@ mixed_plot(
   width = 7,
   height = 5,
   dpi = 600,
-  ...
+  ...,
+  units = "in",
+  background = NULL,
+  color = NULL
 )
 }
 \arguments{
 \item{object}{Fitted model or mixedFlowR result.}
 
-\item{type}{Plot type: \code{raw}, \code{residuals}, \code{fixed}, \code{random}, \code{curve}, \code{covariance}, \code{bootstrap}, or \code{spatial}.}
+\item{type}{Plot type: \code{raw}, \code{residuals}, \code{fixed}, \code{random}, \code{curve}, \code{covariance}, \code{bootstrap}, \code{spatial}, \code{main}, \code{factorial}, \code{forest}, \code{caterpillar} (ordered conditional predictions with pointwise plug-in intervals) or \code{shrinkage} (conditional predictions against observed group deviations). Legacy \code{fixed} and \code{random} plots are retained; prefer \code{forest} for audited inference.}
 
 \item{x}{Optional quantitative x-variable for raw or curve plots.}
 
@@ -33,15 +36,21 @@ mixed_plot(
 
 \item{values}{Prediction values for curves.}
 
-\item{show_data}{For curve plots, overlay the observed response whenever stored model data and the response can be identified.}
+\item{show_data}{For main and factorial plots, show verified observed records (not independent replicates). For curve plots, overlay the observed response whenever stored model data and the response can be identified.}
 
 \item{file}{Optional output file. Use \code{.pdf} or \code{.svg} for vector output and \code{.tiff}/\code{.png} for raster output.}
 
-\item{width, height}{Output dimensions in inches.}
+\item{width, height}{Output dimensions in \code{units} (inches by default).}
 
 \item{dpi}{Raster resolution; the default is 600 dpi.}
 
-\item{...}{Additional arguments passed to underlying helpers.}
+\item{...}{Additional arguments passed to underlying helpers. For main and factorial: factors (ordered), style (point, bar, boxplot, violin), adjust, alpha, ddf, scale, test_scale, level, emm_args, language, design_check, letters, jitter_seed and base_size. For forest: component (fixed, variance, blup, contrast, emmeans), min_valid, ci, level, scale, ddf, parameter, factors, factor, contrast_args, emm_args, group, shared_groups, B, seed, order, axis, layout, language, design_check, base_size. Forest contrast grouping uses the top-level \code{by} argument; unsupported interval combinations fail explicitly.}
+
+\item{units}{Output size units (\verb{in}, \code{cm}, \code{mm}), named argument only.}
+
+\item{background}{Export background colour, named argument only; NULL uses the plot theme.}
+
+\item{color}{Colour choice: \code{NULL} (Okabe-Ito default), a palette name (\code{okabe_ito}, \code{dark2}, \code{set2}, \code{paired}, \code{viridis}, \code{magma}, \code{plasma}, \code{inferno}, \code{cividis}, \code{blues}, \code{reds}, \code{grey}, diverging \code{blue_white_vermillion}/\code{rdbu}/\code{brbg} for covariance), a single colour name/hex for single-series plots, or a colour vector with at least one colour per category. Safeguards: colours are never recycled silently (a short vector or a single colour for several categories is an error), continuous ramps need monotonic luminance, diverging scales need a near-white centre, and colour is never the sole encoding. The choice is recorded in the \code{mixedflow_plot_info} attribute and declared in the alt text.}
 }
 \value{
 A \code{ggplot} object, after optional export.
@@ -50,28 +59,52 @@ A \code{ggplot} object, after optional export.
 Create publication-ready mixed-model graphics
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: observed measurements
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_plot(m, "raw", x = "time", by = "treatment")
-  }
+# Example 1: caterpillar with a single declared colour (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(51)
+  d1 <- expand.grid(genotype = factor(1:12), block = factor(1:4))
+  d1$y <- 20 + rnorm(12, 0, 2)[d1$genotype] +
+    rnorm(4, 0, 1)[d1$block] + rnorm(nrow(d1), 0, 1)
+  m1 <- mixed_fit(y ~ 1 + (1 | genotype) + (1 | block), d1)
+  mixed_plot(m1, "caterpillar", group = "genotype", color = "darkgreen")
 }
-# Example 2: residual diagnostic
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_plot(m, "residuals")
-  }
+# Example 2: shrinkage against observed deviations (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(52)
+  d2 <- expand.grid(subject = factor(1:15), time = 0:3)
+  d2$y <- 5 + 0.4 * d2$time + rnorm(15, 0, 1)[d2$subject] +
+    rnorm(nrow(d2), 0, 0.5)
+  m2 <- mixed_fit(y ~ time + (1 | subject), d2)
+  mixed_plot(m2, "shrinkage", group = "subject", color = "viridis")
 }
-# Example 3: treatment curves with observed data and model uncertainty
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_plot(m, "curve", x = "time", by = "treatment", values = seq(0, 5, 
-          0.25))
-  }
+# Example 3: raw data, user colour vector, no recycling (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(53)
+  d3 <- expand.grid(block = factor(1:6),
+                    trt = factor(c("a", "b", "c")), time = 0:2)
+  d3$y <- 10 + c(0, 2, 4)[d3$trt] + 0.3 * d3$time +
+    rnorm(6, 0, 1)[d3$block] + rnorm(nrow(d3), 0, 0.5)
+  m3 <- mixed_fit(y ~ trt * time + (1 | block), d3)
+  mixed_plot(m3, "raw", x = "time", by = "trt",
+             color = c("#0072B2", "#D55E00", "#009E73"))
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Okabe, M. and Ito, K. (2008). Color Universal Design (CUD): How to
+make figures and presentations that are friendly to colorblind
+people. JFLY Data Depository.
+
+Robinson, G. K. (1991). That BLUP is a good thing: the estimation of
+random effects. \emph{Statistical Science}, 6(1), 15--32.
+\doi{10.1214/ss/1177011926}
 }

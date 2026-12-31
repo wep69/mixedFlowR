@@ -1,0 +1,8 @@
+{
+  "version": "0.1.0.9027",
+  "R_files_lexically_checked": 60,
+  "lexical_failures": [],
+  "original_namespace_byte_identical": true,
+  "new_test_blocks": 7,
+  "runtime": "deferred_local"
+}

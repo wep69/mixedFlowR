@@ -39,26 +39,53 @@ A \code{mixedflow_fit}.
 Fit a nonlinear mixed model through an established engine
 }
 \examples{
-g<-mixed_data("growth")
-# Example 1: nlme logistic growth
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) {
-      st <- stats::getInitial(biomass ~ SSlogis(time, Asym, xmid, scal), g)
-      mixed_nonlinear(biomass ~ SSlogis(time, Asym, xmid, scal), g, "nlme", fixed = Asym + 
-          xmid + scal ~ 1, random = Asym ~ 1, groups = ~plant, start = st)
-  }
+# Example 1: logistic curve via nlme, pooled self-start values
+library(mixedFlowR)
+set.seed(201)
+d1 <- expand.grid(plant = factor(1:24), time = seq(0, 30, by = 5))
+d1$biomass <- (60 + rnorm(24, 0, 5)[d1$plant]) /
+  (1 + exp((15 - d1$time) / 4)) + rnorm(nrow(d1), 0, 1.5)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  st1 <- stats::getInitial(biomass ~ SSlogis(time, Asym, xmid, scal), d1)
+  mixed_nonlinear(biomass ~ SSlogis(time, Asym, xmid, scal), d1, "nlme",
+                  fixed = Asym + xmid + scal ~ 1, random = Asym ~ 1,
+                  groups = ~plant, start = st1)
 }
-# Example 2: lme4 nlmer logistic growth
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      st <- stats::getInitial(biomass ~ SSlogis(time, Asym, xmid, scal), g)
-      mixed_nonlinear(biomass ~ SSlogis(time, Asym, xmid, scal) ~ (Asym | plant), 
-          g, "lme4", start = st)
-  }
+# Example 2: Gompertz curve through the same generic nlme interface
+library(mixedFlowR)
+set.seed(202)
+d2 <- expand.grid(plant = factor(1:24), time = seq(0, 30, by = 5))
+d2$biomass <- (55 + rnorm(24, 0, 4)[d2$plant]) *
+  exp(-3 * 0.85^d2$time) + rnorm(nrow(d2), 0, 1.2)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  st2 <- stats::getInitial(biomass ~ SSgompertz(time, Asym, b2, b3), d2)
+  mixed_nonlinear(biomass ~ SSgompertz(time, Asym, b2, b3), d2, "nlme",
+                  fixed = Asym + b2 + b3 ~ 1, random = Asym ~ 1,
+                  groups = ~plant, start = st2)
 }
 # Example 3: Bayesian nonlinear formula supplied by the user
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(203)
+d3 <- expand.grid(plant = factor(1:24), time = seq(0, 30, by = 5))
+d3$biomass <- (60 + rnorm(24, 0, 5)[d3$plant]) /
+  (1 + exp((15 - d3$time) / 4)) + rnorm(nrow(d3), 0, 1.5)
 \dontrun{
-  mixed_nonlinear(brms::bf(biomass ~ Asym/(1 + exp((xmid - time)/scal)), Asym ~ 
-      1 + (1 | plant), xmid ~ 1, scal ~ 1, nl = TRUE), g, "brms")
+  mixed_nonlinear(
+    brms::bf(biomass ~ Asym / (1 + exp((xmid - time) / scal)),
+             Asym ~ 1 + (1 | plant), xmid ~ 1, scal ~ 1, nl = TRUE),
+    d3, "brms", chains = 2, iter = 1000, seed = 203)
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
 }

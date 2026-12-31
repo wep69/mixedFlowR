@@ -16,10 +16,23 @@ A data frame with block, module, public function and implementation status.
 Inspect the 70-block implementation registry
 }
 \examples{
-# Example 1: all 70 blocks
-mixed_blocks()
-# Example 2: bootstrap blocks
+# Scenario 1: the full 70-block implementation registry
+library(mixedFlowR)
+b1 <- mixed_blocks()
+nrow(b1)
+head(b1)
+# Scenario 2: bootstrap-related blocks only
+library(mixedFlowR)
 mixed_blocks("Bootstrap")
-# Example 3: spatial blocks
+# Scenario 3: spatial and field-trial blocks via a regular expression
+library(mixedFlowR)
 mixed_blocks("Spatial|field")
+}
+\references{
+Wickham, H. and Bryan, J. (2023). \emph{R Packages}, 2nd
+edition. O'Reilly Media, Sebastopol, CA.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

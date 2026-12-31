@@ -4,7 +4,17 @@
 \alias{mixed_car1}
 \title{Fit a continuous-time AR(1) mixed model}
 \usage{
-mixed_car1(data, response, fixed, time, group, ...)
+mixed_car1(
+  data,
+  response,
+  fixed,
+  time,
+  group,
+  ...,
+  random = NULL,
+  REML = TRUE,
+  correlation_group = NULL
+)
 }
 \arguments{
 \item{data}{Data frame.}
@@ -18,6 +28,12 @@ mixed_car1(data, response, fixed, time, group, ...)
 \item{group}{Grouping variable.}
 
 \item{...}{Additional \code{nlme::lme} arguments.}
+
+\item{random}{Optional explicit nlme random-effects specification; default is an intercept by group.}
+
+\item{REML}{Likelihood choice; AR1 defaults to REML for Gaussian families, CAR1 to TRUE.}
+
+\item{correlation_group}{Optional nlme nested grouping columns from outermost to innermost; last must be group.}
 }
 \value{
 A \code{mixedflow_fit}.
@@ -26,21 +42,45 @@ A \code{mixedflow_fit}.
 Fit a continuous-time AR(1) mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: regular observations
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_car1(d, "height", "treatment*time", 
-      "time", "subject")
+# Example 1: regular visits, continuous-time AR(1) (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(131)
+  d1 <- expand.grid(subject = factor(1:24), time = 0:4)
+  d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+  d1$y <- 10 + 0.5 * d1$time + (d1$treatment == "b") +
+    rnorm(24, 0, 0.8)[d1$subject] + rnorm(nrow(d1), 0, 0.7)
+  mixed_car1(d1, "y", "treatment*time", "time", "subject")
 }
-# Example 2: irregular subset
-di <- d[!(d$subject == "S01" & d$time == 2), ]
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_car1(di, "height", "treatment*time", 
-      "time", "subject")
+# Example 2: irregular spacing with a missing visit (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(802)
+  tt <- c(0, 1, 3, 6, 10)
+  d2 <- expand.grid(time = tt, subject = factor(1:24))
+  d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+  S <- 0.7^2 * 0.85^abs(outer(tt, tt, "-"))
+  err <- as.vector(t(matrix(rnorm(24 * 5), 24) \%*\% chol(S)))
+  d2$y <- 10 + 0.3 * d2$time + (d2$treatment == "b") * 1.5 +
+    rnorm(24, 0, 0.8)[d2$subject] + err
+  d2 <- d2[!(d2$subject == "1" & d2$time == 3), ]
+  mixed_car1(d2, "y", "treatment*time", "time", "subject")
 }
-# Example 3: reduced fixed model
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_car1(d, "height", "time", 
-      "time", "subject")
+# Example 3: reduced mean model fitted by ML (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(133)
+  d3 <- expand.grid(subject = factor(1:24), time = c(0, 2, 5, 9))
+  d3$y <- 10 + 0.4 * d3$time + rnorm(24, 0, 0.8)[d3$subject] +
+    rnorm(nrow(d3), 0, 0.7)
+  mixed_car1(d3, "y", "time", "time", "subject", REML = FALSE)
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
+\emph{Analysis of Longitudinal Data}, 2nd edition. Oxford University
+Press, Oxford.
 }

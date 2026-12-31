@@ -6,53 +6,75 @@
 \usage{
 mixed_compare(
   ...,
-  method = c("auto", "information", "LRT", "Kenward-Roger", "parametric-bootstrap"),
+  method = c("auto", "information", "LRT", "Kenward-Roger", "parametric-bootstrap",
+    "exact-RLRT", "covariance-information"),
   nsim = 999,
-  seed = 123
+  seed = 123,
+  design_check = c("warn", "error")
 )
 }
 \arguments{
 \item{...}{Fitted models.}
 
-\item{method}{\code{information}, \code{LRT}, \code{Kenward-Roger}, \code{parametric-bootstrap}, or \code{auto}.}
+\item{method}{\code{information}, \code{LRT}, \code{Kenward-Roger}, \code{parametric-bootstrap}, \code{exact-RLRT}, \code{covariance-information}, or \code{auto}.}
 
-\item{nsim}{Number of simulations for parametric-bootstrap comparison.}
+\item{nsim}{Number of simulations for parametric-bootstrap or exact-RLRT comparison.}
 
-\item{seed}{Reproducible seed for parametric-bootstrap comparison.}
+\item{seed}{Reproducible seed for simulation-based comparisons.}
+
+\item{design_check}{Warn or error on experimental design risk for exact-RLRT or covariance-information.}
 }
 \value{
-A comparison table or likelihood-ratio ANOVA.
+A comparison table, likelihood-ratio ANOVA, or native exact-RLRT test with metadata.
 }
 \description{
 Compare mixed models with design-aware safeguards
 }
 \details{
-The function blocks likelihood-ratio tests of different fixed-effect structures when an \code{lmer} model is still fitted by REML. Information criteria are reported as descriptors, not as an automatic scientific decision rule.
+Information comparisons require the same engine, verified analysis rows, response, family, link, weights, offsets and likelihood method. REML information comparisons require identical fixed design matrices. Fixed-effect tests currently require two strictly nested lmer models with identical random structures: ML for LRT/bootstrap and REML for Kenward-Roger. The exact-RLRT route requires one REML Gaussian lmer model with a single eligible random-intercept variance and independent homogeneous residuals. It delegates to RLRsim. Other variance-boundary tests are rejected rather than applying an unverified reference distribution. Never use this test to remove a design-required error stratum solely on the basis of P. Information criteria are descriptors, not a selection rule. The covariance-information route restricts comparisons to nlme fits with identical fixed and random specifications and provides descriptive delta AIC and BIC, not LRT P values.
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: information criteria
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      a <- mixed_fit(height ~ time + (1 | subject), d, REML = FALSE)
-      b <- mixed_fit(height ~ treatment * time + (1 | subject), d, REML = FALSE)
-      mixed_compare(a, b)
-  }
+# Scenario 1: information criteria for nested ML fits (simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(51)
+  d1 <- expand.grid(subject = factor(1:12), time = 0:3)
+  d1$y <- 5 + 0.4 * d1$time + rnorm(12, 0, 1)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.4)
+  a1 <- mixed_fit(y ~ 1 + (1 | subject), d1, REML = FALSE)
+  b1 <- mixed_fit(y ~ time + (1 | subject), d1, REML = FALSE)
+  mixed_compare(Null = a1, Time = b1)
 }
-# Example 2: valid fixed-effect LRT under ML
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      a <- mixed_fit(height ~ time + (1 | subject), d, REML = FALSE)
-      b <- mixed_fit(height ~ treatment + time + (1 | subject), d, REML = FALSE)
-      mixed_compare(a, b, method = "LRT")
-  }
+# Scenario 2: fixed-effect likelihood-ratio test under ML (simulated)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(52)
+  d2 <- expand.grid(block = factor(1:10), trt = factor(c("a", "b")))
+  d2$y <- 10 + 2 * (d2$trt == "b") + rnorm(10, 0, 1)[d2$block] +
+    rnorm(nrow(d2), 0, 0.5)
+  a2 <- mixed_fit(y ~ 1 + (1 | block), d2, REML = FALSE)
+  b2 <- mixed_fit(y ~ trt + (1 | block), d2, REML = FALSE)
+  mixed_compare(a2, b2, method = "LRT")
 }
-# Example 3: covariance candidates
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) {
-      a <- mixed_ar1(d, "height", "time", "time", "subject")
-      b <- mixed_car1(d, "height", "time", "time", "subject")
-      mixed_compare(a, b)
-  }
+# Scenario 3: Kenward-Roger F test for REML fits (simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("pbkrtest", quietly = TRUE)) {
+  set.seed(53)
+  d3 <- expand.grid(subject = factor(1:12), time = 0:3)
+  d3$y <- 5 + 0.4 * d3$time + rnorm(12, 0, 1)[d3$subject] +
+    rnorm(nrow(d3), 0, 0.4)
+  a3 <- mixed_fit(y ~ 1 + (1 | subject), d3)
+  b3 <- mixed_fit(y ~ time + (1 | subject), d3)
+  mixed_compare(a3, b3, method = "Kenward-Roger")
 }
+}
+\references{
+Burnham, K. P. and Anderson, D. R. (2002). \emph{Model
+Selection and Multimodel Inference}, 2nd edition. Springer,
+New York.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

@@ -24,22 +24,43 @@ A nonlinear \code{mixedflow_fit}.
 Fit a four-parameter dose-response mixed model
 }
 \examples{
-d<-mixed_data("dose_response")
-# Example 1: four-parameter logistic
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_dose_response(d, "response", 
-      "dose", "unit")
+# Example 1: increasing four-parameter logistic fertilizer response
+library(mixedFlowR)
+set.seed(207)
+d1 <- expand.grid(unit = factor(1:24), dose = c(0, 1, 2, 3, 4, 6))
+a1 <- 10 + rnorm(24, 0, 1)[d1$unit]
+d1$response <- a1 + (50 - a1) / (1 + exp((2.5 - d1$dose) / 0.7)) +
+  rnorm(nrow(d1), 0, 1)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  mixed_dose_response(d1, "response", "dose", "unit")
 }
-# Example 2: subset of units
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_dose_response(subset(d, 
-      as.integer(sub("U", "", unit)) <= 20), "response", "dose", "unit")
+# Example 2: decreasing herbicide survival curve
+library(mixedFlowR)
+set.seed(208)
+d2 <- expand.grid(unit = factor(1:24), dose = c(0, 1, 2, 3, 4, 6))
+a2 <- 90 + rnorm(24, 0, 3)[d2$unit]
+d2$survival <- 20 + (a2 - 20) / (1 + exp((d2$dose - 2.5) / 0.6)) +
+  rnorm(nrow(d2), 0, 2)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  mixed_dose_response(d2, "survival", "dose", "unit")
 }
-# Example 3: user-supplied pooled starts
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) {
-      st <- stats::getInitial(response ~ SSfpl(dose, A, B, xmid, scal), d)
-      mixed_dose_response(d, "response", "dose", "unit", st)
-  }
+# Example 3: user-supplied pooled starting values (SSfpl)
+library(mixedFlowR)
+set.seed(209)
+d3 <- expand.grid(unit = factor(1:20), dose = c(0, 0.5, 1, 2, 3, 5))
+a3 <- 5 + rnorm(20, 0, 0.8)[d3$unit]
+d3$response <- a3 + (35 - a3) / (1 + exp((1.5 - d3$dose) / 0.5)) +
+  rnorm(nrow(d3), 0, 0.8)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  st3 <- stats::getInitial(response ~ SSfpl(dose, A, B, xmid, scal), d3)
+  mixed_dose_response(d3, "response", "dose", "unit", start = st3)
 }
+}
+\references{
+Ritz, C., Baty, F., Streibig, J. C. and Gerhard, D. (2015).
+Dose-response analysis using R. \emph{PLoS ONE}, 10(12), e0146021.
+\doi{10.1371/journal.pone.0146021}
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

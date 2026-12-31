@@ -9,7 +9,17 @@ mixed_contrasts(
   specs = NULL,
   method = "pairwise",
   adjust = "tukey",
-  ...
+  ...,
+  factor = NULL,
+  by = character(),
+  control = NULL,
+  ddf = "auto",
+  test_scale = c("link", "response"),
+  alpha = 0.05,
+  level = 0.95,
+  emm_args = list(),
+  seed = 123,
+  family_scope = c("within", "pooled")
 )
 }
 \arguments{
@@ -21,40 +31,82 @@ mixed_contrasts(
 
 \item{adjust}{Multiplicity adjustment.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional legacy EMM arguments only.}
+
+\item{factor}{Optional focal factor; enables audited family mode.}
+
+\item{by}{Zero to two conditioning factors in audited mode.}
+
+\item{control}{Single control level label for audited Dunnett contrasts.}
+
+\item{ddf}{Degrees-of-freedom method in audited mode.}
+
+\item{test_scale}{Link differences or response differences (asymptotic only).}
+
+\item{alpha}{Two-sided rejection threshold.}
+
+\item{level}{Confidence level.}
+
+\item{emm_args}{Named EMM arguments in audited mode (weights, at, cov.reduce).}
+
+\item{seed}{Seed for multivariate-t integration in audited mode.}
+
+\item{family_scope}{\code{within} for each by slice or \code{pooled} for all slices of this focal factor (BH, BY, Holm or Bonferroni only).}
 }
 \value{
-An \code{emmGrid} of contrasts.
+An \code{emmGrid} in legacy mode; an audited contrast data frame with family, coefficient, covariance and inference attributes when \code{factor} is supplied.
 }
 \description{
 Contrasts among mixed-model estimated marginal means
 }
+\details{
+Audited mode requires declared units and verified rows. A named list of planned contrasts must name all factor levels in every vector and sum to zero. Default adjustment is Tukey for pairwise, mvt for control and Holm for planned families. Orthogonality of coefficients does not establish independence. BH and BY control FDR under their respective dependence conditions. Pooled adjustment uses raw P values once. Holm, Sidak and FDR intervals are pointwise.
+}
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: Tukey variety contrasts
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_contrasts(m, ~variety)
-  }
+# Example 1: Tukey pairwise variety contrasts (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(31)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2", "v3")))
+  d1$y <- 10 + c(0, 2, 4)[d1$variety] + rnorm(8, 0, 0.8)[d1$block] +
+    rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_fit(y ~ variety + (1 | block), d1)
+  mixed_contrasts(m1, ~variety)
 }
-# Example 2: treatment-vs-control contrasts
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      mixed_contrasts(m, ~variety, "trt.vs.ctrl")
-  }
+# Example 2: treatments versus the first-level control (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(32)
+  d2 <- expand.grid(block = factor(1:10), dose = factor(c("ctrl", "low", "high")))
+  d2$y <- 20 + c(0, 1.5, 3)[d2$dose] + rnorm(10, 0, 1)[d2$block] +
+    rnorm(nrow(d2), 0, 0.8)
+  m2 <- mixed_fit(y ~ dose + (1 | block), d2)
+  mixed_contrasts(m2, ~dose, "trt.vs.ctrl", adjust = "dunnettx")
 }
-# Example 3: contrasts from precomputed EMMs
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      e <- mixed_emmeans(m, ~variety)
-      mixed_contrasts(e, method = "pairwise")
-  }
+# Example 3: planned contrasts from a precomputed EMM grid (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(33)
+  d3 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2", "v3")))
+  d3$y <- 10 + c(0, 2, 4)[d3$variety] + rnorm(8, 0, 0.8)[d3$block] +
+    rnorm(nrow(d3), 0, 0.7)
+  m3 <- mixed_fit(y ~ variety + (1 | block), d3)
+  e3 <- mixed_emmeans(m3, ~variety)
+  mixed_contrasts(e3, method = list("v3 vs mean(v1, v2)" = c(-0.5, -0.5, 1),
+                                    "v2 - v1" = c(-1, 1, 0)), adjust = "holm")
 }
+}
+\references{
+Bretz, F., Hothorn, T. and Westfall, P. (2011). \emph{Multiple Comparisons
+Using R}. CRC Press, Boca Raton.
+
+Dunnett, C. W. (1955). A multiple comparison procedure for comparing
+several treatments with a control. \emph{Journal of the American Statistical
+Association}, 50(272), 1096--1121.
+
+Holm, S. (1979). A simple sequentially rejective multiple test procedure.
+\emph{Scandinavian Journal of Statistics}, 6(2), 65--70.
 }

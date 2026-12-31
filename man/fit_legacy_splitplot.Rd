@@ -18,13 +18,33 @@ An \code{aovlist} object with class \code{mixedflow_legacy_splitplot} added.
 Fits the legacy balanced split-plot representation with whole-plot and subplot error strata using \code{stats::aov()}.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: standard balanced split-plot
-fit_legacy_splitplot(d,"yield","block","variety","nitrogen")
-# Example 2: nitrogen treated as a factor
-d$nitrogen_f <- factor(d$nitrogen)
-fit_legacy_splitplot(d,"yield","block","variety","nitrogen_f")
-# Example 3: shifted response, same randomization
-d$yield2 <- d$yield + 10
-fit_legacy_splitplot(d,"yield2","block","variety","nitrogen")
+# Scenario 1: balanced teaching split-plot, quantitative subplot factor
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+fit_legacy_splitplot(d1, "yield", "block", "variety", "nitrogen")
+# Scenario 2: simulated irrigation (whole plot) by cultivar (subplot)
+library(mixedFlowR)
+set.seed(101)
+d2 <- expand.grid(block = factor(1:5),
+                  irrigation = factor(c("rainfed", "drip", "sprinkler")),
+                  cultivar = factor(c("C1", "C2", "C3", "C4")))
+d2$yield <- 40 + c(0, 6, 4)[d2$irrigation] + c(0, 2, 5, 3)[d2$cultivar] +
+  rnorm(15, 0, 2)[interaction(d2$block, d2$irrigation)] + rnorm(nrow(d2), 0, 1)
+fit_legacy_splitplot(d2, "yield", "block", "irrigation", "cultivar")
+# Scenario 3: two-level whole-plot factor, many blocks, log response
+library(mixedFlowR)
+set.seed(102)
+d3 <- expand.grid(block = factor(1:8), tillage = factor(c("conv", "no-till")),
+                  dose = factor(c("low", "mid", "high")))
+d3$biomass <- exp(3 + 0.2 * (d3$tillage == "no-till") +
+                    c(0, 0.3, 0.5)[d3$dose] + rnorm(nrow(d3), 0, 0.15))
+d3$log_biomass <- log(d3$biomass)
+fit_legacy_splitplot(d3, "log_biomass", "block", "tillage", "dose")
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Gomez, K. A. and Gomez, A. A. (1984). \emph{Statistical Procedures
+for Agricultural Research}, 2nd edition. Wiley, New York.
 }

@@ -32,3 +32,17 @@
 ^revdep$
 ^_pkgdown\.yml$
 ^pkgdown$
+
+^audit$
+^RELATORIO-AO-AUTOR\.md$
+^tools/validate_snapshot\.py$
+
+^tools/review_simulation_gates\.py$
+
+^tools/audit_documentation\.py$
+
+^tools/audit_dependencies\.py$
+
+^tools/validate_release\.py$
+^tools/validate_windows\.ps1$
+^tools/test_validate_release\.py$

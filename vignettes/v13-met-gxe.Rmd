@@ -330,3 +330,26 @@ Continue with `15-publication-output.Rmd` for publication-ready figures, tables,
 # References
 
 The MET/GxE implementation is built on `sommer` and its mixed-model covariance framework [@covarrubias2016].
+
+# Joint MET audit (Fase F)
+
+`mixed_gxe()` also fits diagonal/unstructured GxE covariance with
+`glmmTMB` (including environment-specific residual dispersion) and
+compound symmetry with `lme4`, and attaches a joint audit as
+`$met_audit`: connectivity, missing cells as design gaps, heterogeneous
+within-cell variance, leave-one-environment-out sensitivity, stability
+(Finlay-Wilkinson, Wricke ecovalence, WAAS on cell means, WAASB from BLUP
+GxE effects) and named heritability. No environment is excluded by a CV
+or replication rule; flags are descriptive and every environment is
+retained [@smith2001; @finlay1963; @olivoto2019].
+
+```{r joint-audit}
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  joint <- mixed_gxe(m, "yield", "genotype", "environment", "diagonal",
+                     engine = "glmmTMB", residual = "heterogeneous",
+                     rep = "rep")
+  joint$met_audit$environment_table
+  joint$met_audit$heritability
+  head(tidy(joint, component = "met"))
+}
+```

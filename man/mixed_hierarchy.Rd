@@ -25,11 +25,25 @@ A list containing hierarchy roles and parent-child edges.
 Creates an edge list linking block, whole plot, subplot, subject and repeated-measure levels.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: split-plot hierarchy
-mixed_hierarchy(d, block="block", whole="variety", sub="nitrogen")
-# Example 2: longitudinal hierarchy
-mixed_hierarchy(mixed_data("longitudinal"), subject="subject", time="time")
-# Example 3: blocks only
-mixed_hierarchy(d, block="block")
+# Scenario 1: split-plot hierarchy, block / whole plot / subplot
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+mixed_hierarchy(d1, block = "block", whole = "variety", sub = "nitrogen")
+# Scenario 2: longitudinal hierarchy, subject / time
+library(mixedFlowR)
+d2 <- mixed_data("longitudinal")
+mixed_hierarchy(d2, subject = "subject", time = "time")
+# Scenario 3: repeated plants within blocks over time
+library(mixedFlowR)
+d3 <- expand.grid(block = factor(1:4), plant = factor(1:5), week = 0:3)
+mixed_hierarchy(d3, block = "block", subject = "plant", time = "week")
+}
+\references{
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
+
+Hurlbert, S. H. (1984). Pseudoreplication and the design
+of ecological field experiments. \emph{Ecological Monographs},
+54(2), 187--211. \doi{10.2307/1942661}
 }

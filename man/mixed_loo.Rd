@@ -18,25 +18,48 @@ A LOO object or a model-comparison table.
 Leave-one-out predictive assessment for Bayesian models
 }
 \examples{
-# Example 1: single model
+# Example 1: a non-Bayesian object is rejected before any brms check
+library(mixedFlowR)
+set.seed(91)
+d1 <- data.frame(x = rnorm(60))
+d1$y <- 2 + 1.5 * d1$x + rnorm(60, 0, 1)
+tryCatch(mixed_loo(lm(y ~ x, data = d1)),
+         error = function(e) conditionMessage(e))
+# Example 2: LOO for one Bayesian model, Pareto-k summary attached
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(92)
+d2 <- expand.grid(subject = factor(1:24), time = 0:4)
+d2$height <- 20 + 1.5 * d2$time + rnorm(24, 0, 2)[d2$subject] +
+  rnorm(nrow(d2), 0, 1)
 \dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 1000)
-  mixed_loo(m)
+  m2 <- mixed_bayes(height ~ time + (1 | subject), d2, chains = 2,
+                    iter = 1000, seed = 92)
+  attr(mixed_loo(m2), "pareto_k_summary")
 }
-# Example 2: treatment model
+# Example 3: LOO comparison of two Bayesian models
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(93)
+d3 <- expand.grid(subject = factor(1:24), time = 0:4,
+                  trt = factor(c("a", "b")))
+d3$height <- 20 + 1.5 * d3$time + 2 * (d3$trt == "b") +
+  rnorm(24, 0, 2)[d3$subject] + rnorm(nrow(d3), 0, 1)
 \dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ treatment * time + (1 | subject), d, chains = 2, 
-      iter = 1000)
-  mixed_loo(m)
+  a3 <- mixed_bayes(height ~ time + (1 | subject), d3, chains = 2,
+                    iter = 1000, seed = 93)
+  b3 <- mixed_bayes(height ~ trt * time + (1 | subject), d3,
+                    chains = 2, iter = 1000, seed = 93)
+  mixed_loo(a3, b3)
 }
-# Example 3: compare two models
-\dontrun{
-  d <- mixed_data("longitudinal")
-  a <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 1000)
-  b <- mixed_bayes(height ~ treatment * time + (1 | subject), d, chains = 2, 
-      iter = 1000)
-  mixed_loo(a, b)
 }
+\references{
+Vehtari, A., Gelman, A. and Gabry, J. (2017). Practical Bayesian
+model evaluation using leave-one-out cross-validation and WAIC.
+\emph{Statistics and Computing}, 27, 1413--1432.
+\doi{10.1007/s11222-016-9696-4}
+
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
 }

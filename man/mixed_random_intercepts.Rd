@@ -26,22 +26,31 @@ A \code{mixedflow_fit}.
 Fit a random-intercept mixed model
 }
 \examples{
-z <- mixed_data("longitudinal")
-# Example 1: treatment-time random intercept
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_intercepts(z, "height", 
-      "treatment*time", "subject")
+# Scenario 1: repeated heights with a subject random intercept
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("longitudinal")
+  mixed_random_intercepts(d1, "height", "treatment*time", "subject")
 }
-# Example 2: field block random intercept
-d <- mixed_data("splitplot")
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_intercepts(d, "yield", 
-      "variety*nitrogen", "block")
+# Scenario 2: field trial with a block random intercept
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d2 <- mixed_data("splitplot")
+  mixed_random_intercepts(d2, "yield", "variety*nitrogen", "block")
 }
-# Example 3: count GLMM random intercept
-c <- mixed_data("counts")
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_intercepts(c, "count", 
-      "treatment*time", "plot", family = poisson())
+# Scenario 3: Poisson counts with a plot random intercept
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d3 <- mixed_data("counts")
+  mixed_random_intercepts(d3, "count", "treatment*time", "plot",
+                          family = poisson())
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Verbeke, G. and Molenberghs, G. (2000). \emph{Linear Mixed
+Models for Longitudinal Data}. Springer, New York.
 }

@@ -1,10 +1,11 @@
 Package: mixedFlowR
 Type: Package
 Title: Design-Aware Mixed Models for Agronomic Experiments
-Version: 0.1.0.9000
+Version: 0.2.0
+Date: 2026-12-31
 Authors@R: c(
     person(given = "Walter", family = "Esfrain Pereira",
-           email = "walterufpb@yahoo.com.br",
+           email = "wep@cca.ufpb.br",
            role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0003-1085-0191")),
     person(given = "Magali", family = "Haidee Pereira Martinez",
@@ -26,10 +27,12 @@ LazyData: false
 Depends: R (>= 4.2.0)
 Imports:
     ggplot2,
+    grDevices,
     splines,
     stats,
     utils,
-    methods
+    methods,
+    parallel
 Suggests:
     lme4 (>= 2.0-1),
     reformulas,
@@ -39,7 +42,9 @@ Suggests:
     confintROB,
     clubSandwich,
     lmerTest,
+    car,
     pbkrtest,
+    RLRsim,
     emmeans,
     multcomp,
     multcompView,
@@ -63,9 +68,14 @@ Suggests:
     roxygen2 (>= 8.1.0),
     rcmdcheck,
     pkgload,
+    pkgdown,
     flextable,
-    withr
+    officer,
+    openxlsx,
+    withr (>= 2.5.0),
+    vdiffr,
+    svglite
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2

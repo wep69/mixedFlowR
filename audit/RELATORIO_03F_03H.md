@@ -1,0 +1,21 @@
+# mixedFlowR 0.1.0.9015
+
+Base: 0.1.0.9012. Implementações candidatas, não validadas em R.
+
+## 03F Interpretação bilíngue
+`mixed_table(..., language="pt"/"en", notes=TRUE)` preserva valores e acrescenta atributo `interpretation`. Markdown apresenta notas na legenda; flextable em rodapé. HTML e LaTeX mantêm metadados, sem inserção automática no texto renderizado. Método, escala, nível e número de réplicas somente são informados quando identificados nos resultados. A língua das etiquetas originais não é traduzida; falta padronizar a extração de metadados de EMMs, bootstrap, letras, exportações e ajustes. Não se infere método de graus de liberdade a partir de P. Relatório narrativo completo fica no backlog.
+
+## 03G Auditoria multidimensional
+`mixed_design_audit` acrescenta `axis_types`, `measurement_id`, `unit_strata`. Identifica suporte de até três eixos, espaçamento global, duplicatas técnicas, relações observadas entre estratos e contagens de células. A grade de referência usa níveis observados ou níveis declarados de fatores, não reconstrói um calendário planejado. A grade cartesiana global é limitada a um milhão de células; o suporte por sujeito permanece disponível. Identificadores de sujeito devem ser globalmente únicos e fornecidos pelo usuário. Identificadores técnicos e eixos não definem unidades independentes.
+
+`mixed_fit` compara partições dos agrupamentos nativos com estratos declarados, unidades de randomização com múltiplas linhas e sujeito repetido, após exclusões. Adaptadores lme4 e nlme candidatos. Para glmmTMB, agrupamentos não verificados são explicitados e a rota estrita bloqueia. A presença da partição é necessária neste contrato conservador, mas não certifica a covariância, o nível de aplicação, a independência ou a adequação da randomização. Modelos marginais sem interceptos aleatórios precisam de contrato específico posterior. Sem declaração de delineamento a API antiga continua disponível; resultados não certificados. Triagem de pseudorrepetição não prova independência. Não remover estratos por P. O usuário deve declarar todos os tratamentos e estratos relevantes. Amostragem destrutiva, desenhos cruzados complexos e dependência entre campos exigem extensão posterior.
+
+## 03H Medidas repetidas simples
+AR1 residual (nlme), CAR1 residual (nlme) e AR1/Toeplitz como componente aleatório estruturado (lme4/glmmTMB conforme a rota) preservam distinção de nível. AR1/CAR1 nlme delegam a mixed_fit para registrar amostra, delineamento e especificação. `random` permite preservar estratos superiores; `correlation_group` explicita agrupamento aninhado; `REML` controla verossimilhança. Covariáveis discretas exigem inteiros; tempo contínuo aceita valores numéricos irregulares. Duplicatas sujeito-tempo bloqueadas. Para componente discreto estruturado, lacunas globais são bloqueadas antes do ajuste; perda de visita global após exclusão também bloqueia. Codificar visitas explicitamente em vez de fornecer rótulos ambíguos; trata-se de restrição deliberada de comportamento anterior. CAR1 não equivale a AR1 discreta negativa. Covariâncias CS, ARMA e UN podem ser especificadas diretamente em mixed_fit com objetos nativos nlme, ainda sem contrato específico nesta fase. DQL, faixas, modelos espaciais, heterogeneidade e covariâncias duplas/triplas não foram certificados.
+
+Fontes oficiais consultadas em 13/12/2026: https://stat.ethz.ch/R-manual/R-devel/library/nlme/help/corAR1.html ; https://stat.ethz.ch/R-manual/R-patched/RHOME/library/nlme/html/corClasses.html ; https://glmmtmb.github.io/glmmTMB/articles/covstruct.html . A documentação confirma índice inteiro no AR1 residual e importância de níveis de visita no componente estruturado.
+
+## Validação
+Oito blocos de testes novos, não executados. Exemplos em examples_03FGH.R. Rd atualizado manualmente, regeneração com roxygen2 reservada ao PC local. Nenhum R CMD check, ajuste, simulação ou teste numérico realizado. A verificação estática não garante parse. Nenhuma publicação. A compatibilidade com agrupamentos aninhados e equivalência nativa deve ser testada localmente; a auditoria não substitui análise científica do delineamento.
+
+Próximas: 03I variâncias heterogêneas; 03J covariância espacial; 03K medidas repetidas duplas.

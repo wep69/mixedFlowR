@@ -18,28 +18,44 @@ Observation-level residual scores, or cluster summaries.
 Screen influence in a robust mixed-model fit
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: observation screen
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) {
-      m <- mixed_robust(height ~ time + (1 | subject), d)
-      mixed_robust_influence(m)
-  }
+# Example 1: observation screen flags the planted outlier (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(82)
+  d1 <- expand.grid(subject = factor(1:20), time = 0:3)
+  d1$y <- 10 + 0.5 * d1$time + rnorm(20, 0, 1)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.6)
+  d1$y[3] <- d1$y[3] + 8
+  m1 <- mixed_fit(y ~ time + (1 | subject), d1)
+  head(mixed_robust_influence(m1))
 }
-# Example 2: cluster screen
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) {
-      m <- mixed_robust(height ~ time + (1 | subject), d)
-      mixed_robust_influence(m, "subject")
-  }
+# Example 2: cluster screen summarises by subject (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(182)
+  d2 <- expand.grid(subject = factor(1:16), time = 0:3)
+  d2$y <- 10 + 0.5 * d2$time + rnorm(16, 0, 1)[d2$subject] +
+    rnorm(nrow(d2), 0, 0.6)
+  d2$y[d2$subject == "5"] <- d2$y[d2$subject == "5"] + 6
+  m2 <- mixed_fit(y ~ time + (1 | subject), d2)
+  mixed_robust_influence(m2, "subject")
 }
-# Example 3: contaminated data
-dc <- d
-dc$height[1] <- dc$height[1] + 25
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) {
-      m <- mixed_robust(height ~ time + (1 | subject), dc)
-      mixed_robust_influence(m, "subject")
-  }
+# Example 3: screen after a blocked variety trial (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(183)
+  d3 <- expand.grid(block = factor(1:10), variety = factor(c("v1", "v2", "v3")))
+  d3$y <- 10 + c(0, 2, 4)[d3$variety] + rnorm(10, 0, 0.8)[d3$block] +
+    rnorm(nrow(d3), 0, 0.7)
+  m3 <- mixed_fit(y ~ variety + (1 | block), d3)
+  head(mixed_robust_influence(m3))
 }
+}
+\references{
+Cook, R. D. (1977). Detection of influential observation in linear
+regression. \emph{Technometrics}, 19(1), 15--18.
+
+Koller, M. (2016). robustlmm: an R package for robust estimation
+of linear mixed-effects models. \emph{Journal of Statistical Software},
+75(6), 1--24.
 }

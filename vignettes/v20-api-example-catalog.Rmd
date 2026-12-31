@@ -1,8 +1,8 @@
 ---
-title: "Public API: Three Worked Examples per Function"
+title: "Public API - Three Worked Examples per Function"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Public API: Three Worked Examples per Function}
+  %\VignetteIndexEntry{Public API - Three Worked Examples per Function}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -15,9 +15,9 @@ knitr::opts_chunk$set(eval=FALSE, collapse=TRUE, comment="#>")
 
 This catalog is the final reference module in the tutorial sequence. It mirrors the public API and gives **three pedagogically distinct examples for every exported function**: a minimal use, a realistic agronomic use, and a more demanding or discrepant use whenever that distinction is meaningful.
 
-The catalog is deliberately different from the focused tutorials. The focused vignettes use `eval = TRUE` by default so that readers see real tables, figures, diagnostics, and model objects. This catalog contains more than two hundred example calls, including optional heavy backends and deliberate failure/safeguard cases. Therefore, the catalog displays its examples without evaluating them during vignette build. Run the examples selectively after completing the corresponding focused vignette.
+The catalog is deliberately different from the focused tutorials. Many foundational vignettes use `eval = TRUE` by default so that readers see real tables, figures, diagnostics, and model objects. This catalog contains 240 labeled example blocks, including optional heavy backends and deliberate failure/safeguard cases. Therefore, the catalog displays its examples without evaluating them during vignette build. Run the examples selectively after completing the corresponding focused vignette.
 
-The examples are teaching material, not numerical validation evidence. Runtime validation is performed separately through `tests/testthat/`, backend golden tests, frozen datasets, and the simulation battery described in `18-validation-reproducibility.Rmd`.
+The examples are teaching material, not numerical validation evidence. Runtime validation is performed separately through `tests/testthat/`, backend golden tests, frozen datasets, and the simulation battery described in `v18-validation-reproducibility.Rmd`.
 
 # How to use this catalog
 
@@ -38,6 +38,7 @@ Do not read the API alphabetically from beginning to end on a first pass. Start 
 | nonlinear/random regression | 57--60 | `mixed_growth()`, `mixed_dose_response()`, `mixed_nonlinear()`, `mixed_random_curve()` |
 | spatial and MET/GxE | 61--64 | `mixed_spatial_field()`, `mixed_spatial_surface()`, `mixed_met()`, `mixed_gxe()` |
 | diagnosis, output, teaching | 65--70 | `mixed_diagnose()`, `mixed_compare()`, `mixed_table()`, `mixed_plot()`, `mixed_report()`, `mixed_tour()` |
+| multiple responses | extension | `mixed_batch()`, `mixed_batch_table()`, `mixed_batch_plot()` |
 
 ## The three-example grammar
 
@@ -979,3 +980,88 @@ d$nf <- factor(d$nitrogen); splitplot_ems(d,"block","variety","nf")
 splitplot_ems(subset(d, block %in% levels(block)[1:4]),"block","variety","nitrogen")
 ```
 
+
+
+## `mixed_batch()`
+
+```{r, eval=FALSE}
+set.seed(91)
+d <- expand.grid(block = factor(1:12), A = factor(c("a", "b")), B = factor(1:3))
+d$wp <- interaction(d$block, d$A)
+d$plot <- interaction(d$wp, d$B)
+d$y <- 10 + as.integer(d$A) + 0.4 * as.integer(d$B) +
+  rnorm(12, 0, 1)[d$block] + rnorm(nlevels(d$wp), 0, 0.8)[d$wp] +
+  rnorm(nrow(d), 0, 0.3)
+d$z <- 2 * d$y + rnorm(nrow(d), 0, 0.1)
+des <- list(block = "block", whole = "A", sub = "B",
+  randomization = list(A = "wp", B = "plot"),
+  unit_strata = list(block = "block", whole = "wp"))
+# Example 1: global BY family
+b <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), factors = c("A", "B"),
+  fit_args = list(engine = "lme4"))
+# Example 2: separate families by term
+b_term <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), family_scope = "term",
+  fit_args = list(engine = "lme4"))
+# Example 3: global Holm control
+b_holm <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), adjust_across = "holm",
+  fit_args = list(engine = "lme4"))
+```
+
+## `mixed_batch_table()`
+
+```{r, eval=FALSE}
+set.seed(91)
+d <- expand.grid(block = factor(1:12), A = factor(c("a", "b")), B = factor(1:3))
+d$wp <- interaction(d$block, d$A)
+d$plot <- interaction(d$wp, d$B)
+d$y <- 10 + as.integer(d$A) + 0.4 * as.integer(d$B) +
+  rnorm(12, 0, 1)[d$block] + rnorm(nlevels(d$wp), 0, 0.8)[d$wp] +
+  rnorm(nrow(d), 0, 0.3)
+d$z <- 2 * d$y + rnorm(nrow(d), 0, 0.1)
+des <- list(block = "block", whole = "A", sub = "B",
+  randomization = list(A = "wp", B = "plot"),
+  unit_strata = list(block = "block", whole = "wp"))
+b <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), factors = c("A", "B"),
+  fit_args = list(engine = "lme4"))
+# Example 1: hypothesis ledger
+mixed_batch_table(b, "tests")
+# Example 2: wide means and letters
+if (any(vapply(b$results, function(x) !is.null(x$factorial), logical(1)))) {
+  mixed_batch_table(b, "factorial", layout = "wide")
+}
+# Example 3: Excel workbook
+if (requireNamespace("openxlsx", quietly = TRUE)) {
+  mixed_batch_table(b, "tests", format = "excel", file = tempfile(fileext = ".xlsx"))
+}
+```
+
+## `mixed_batch_plot()`
+
+```{r, eval=FALSE}
+set.seed(91)
+d <- expand.grid(block = factor(1:12), A = factor(c("a", "b")), B = factor(1:3))
+d$wp <- interaction(d$block, d$A)
+d$plot <- interaction(d$wp, d$B)
+d$y <- 10 + as.integer(d$A) + 0.4 * as.integer(d$B) +
+  rnorm(12, 0, 1)[d$block] + rnorm(nlevels(d$wp), 0, 0.8)[d$wp] +
+  rnorm(nrow(d), 0, 0.3)
+d$z <- 2 * d$y + rnorm(nrow(d), 0, 0.1)
+des <- list(block = "block", whole = "A", sub = "B",
+  randomization = list(A = "wp", B = "plot"),
+  unit_strata = list(block = "block", whole = "wp"))
+b <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), factors = c("A", "B"),
+  fit_args = list(engine = "lme4"))
+# Example 1: adjusted significance map
+mixed_batch_plot(b, "significance")
+# Example 2: coefficient panels
+if (any(vapply(b$results, function(x) !is.null(x$fixed), logical(1)))) {
+  mixed_batch_plot(b, "forest", language = "en")
+}
+# Example 3: vector export
+mixed_batch_plot(b, "significance", file = tempfile(fileext = ".pdf"))
+```

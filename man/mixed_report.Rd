@@ -20,13 +20,44 @@ Invisibly, the report path.
 Write a reproducible Markdown analysis report skeleton
 }
 \examples{
-# Example 1: report path from a legacy fit
-d <- mixed_data("splitplot")
-m <- fit_legacy_splitplot(d, "yield", "block", "variety", "nitrogen")
-tf <- tempfile(fileext = ".md")
-mixed_report(m, tf)
-# Example 2: custom title
-tf<-tempfile(fileext=".md"); mixed_report(m,tf,"Split-plot agronomic report")
-# Example 3: inspect generated text
-tf<-tempfile(fileext=".md"); mixed_report(m,tf); readLines(tf,n=5)
+# Example 1: report skeleton from a legacy split-plot fit
+library(mixedFlowR)
+set.seed(61)
+d1 <- mixed_data("splitplot")
+m1 <- fit_legacy_splitplot(d1, "yield", "block", "variety", "nitrogen")
+f1 <- tempfile(fileext = ".md")
+mixed_report(m1, f1)
+readLines(f1, n = 3)
+# Example 2: custom title for a blocked treatment LMM (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(62)
+  d2 <- expand.grid(block = factor(1:8), trt = factor(c("a", "b")))
+  d2$y <- 10 + 2 * (d2$trt == "b") + rnorm(8, 0, 1)[d2$block] +
+    rnorm(nrow(d2), 0, 0.5)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  f2 <- tempfile(fileext = ".md")
+  mixed_report(m2, f2, title = "Blocked treatment report")
+  readLines(f2, n = 1)
+}
+# Example 3: genotype-by-block fit; inspect the workflow checklist
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(63)
+  d3 <- expand.grid(genotype = factor(1:10), block = factor(1:4))
+  d3$y <- 20 + rnorm(10, 0, 2)[d3$genotype] +
+    rnorm(4, 0, 1)[d3$block] + rnorm(nrow(d3), 0, 1)
+  m3 <- mixed_fit(y ~ 1 + (1 | genotype) + (1 | block), d3)
+  f3 <- tempfile(fileext = ".md")
+  mixed_report(m3, f3, title = "Genotype trial report")
+  tail(readLines(f3), 3)
+}
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

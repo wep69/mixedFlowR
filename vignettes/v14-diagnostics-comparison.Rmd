@@ -258,8 +258,8 @@ if (
   requireNamespace("pbkrtest", quietly = TRUE)
 ) {
   pb_demo <- mixed_compare(
-    kr_small,
-    kr_large,
+    m0_ml,
+    m1_ml,
     method = "parametric-bootstrap",
     nsim = 99,
     seed = 260818
@@ -273,8 +273,8 @@ Production-scale example:
 
 ```{r pb-production, eval=FALSE}
 pb_full <- mixed_compare(
-  kr_small,
-  kr_large,
+  m0_ml,
+    m1_ml,
   method = "parametric-bootstrap",
   nsim = 4999,
   seed = 260818

@@ -1,0 +1,29 @@
+scenario,candidate_targets,remaining_scope
+SIM01,marginal A contrast and legacy P discrepancy,all terms and boundary-specific equivalence
+SIM02,slope bias coverage and random intercept variance,variance interval coverage
+SIM03,intercept-slope covariance bias,full covariance and slope CI
+SIM04,contaminated slope classical and robust,all robust variants and inference
+SIM05,Satterthwaite and parametric fixed CI,wild BCa and variance CI
+SIM06,NB2 coefficient and dispersion,dispersion interval calibration
+SIM07,conditional coefficient and ZI intercept,ZI covariate and predictive calibration
+SIM08,CAR1 parameter recovery,discrete AR1 comparator and verified convergence
+SIM09,mu and log sigma treatment coefficients,quantile calibration
+SIM10,SpATS genotype contrast,field prediction error and comparator
+SIM11,rank-one covariance spectrum if native environment matrix verified,prediction and full coordinate recovery
+SIM12,quadratic optimum in group A0,group A1 and curve coverage
+SIM13,structured vs iid treatment tests,confirmed convergence adapter
+SIM14,irregular time missing rows structured vs iid,missingness sensitivity
+SIM15,heterogeneous structured vs iid,full variance recovery
+SIM16,Toeplitz and US treatment tests,small sample correction and identification
+SIM17,exponential grid and nugget,separable spatial grid
+SIM18,Matern fixed anisotropy,estimated anisotropy
+SIM19,two-axis covariance spectrum,elementwise alignment and inference
+SIM20,three-axis split plot covariance spectrum,elementwise alignment and inference
+SIM21,crossed vs naive LM,sensitivity to reader/plot variance
+SIM22,additive latent spatial temporal NB2,separable GLMM and design certification
+SIM23,nonseparable mixture spectrum,formal model comparison
+SIM24,Tukey CLD FWER BH BY across responses and fixed CI,within-family BH BY FDR and multidimensional bootstrap stability
+SIM25,unreplicated plot guard,additional fixtures
+SIM26,split plot vs naive LM with time and depth,three axes and covariance sensitivity
+SIM27,technical duplicates guard,destructive sampling variants
+SIM28,field treatment confounding guard,spatially randomized comparator

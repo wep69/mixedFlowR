@@ -24,20 +24,39 @@ A \code{mixedflow_fit}.
 Fit crossed random effects
 }
 \examples{
-d<-mixed_data("met"); d$year<-factor(rep(1:3,length.out=nrow(d)))
-# Example 1: genotype and environment random effects
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_crossed(d, "yield", "1", 
-      c("genotype", "environment"))
+# Scenario 1: genotype and environment crossed in a MET
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("met")
+  mixed_crossed(d1, "yield", "1", c("genotype", "environment"))
 }
-# Example 2: genotype and replicate
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_crossed(d, "yield", "environment", 
-      c("genotype", "rep"))
+# Scenario 2: simulated raters crossed with items
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(231)
+  d2 <- expand.grid(rater = factor(1:8), item = factor(1:10))
+  d2$score <- 5 + rnorm(8, 0, 0.8)[d2$rater] + rnorm(10, 0, 1.2)[d2$item] +
+    rnorm(nrow(d2), 0, 0.7)
+  mixed_crossed(d2, "score", "1", c("rater", "item"))
 }
-# Example 3: three crossed sources
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_crossed(d, "yield", "1", 
-      c("genotype", "environment", "year"))
+# Scenario 3: three crossed sources, genotype / environment / year
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(232)
+  d3 <- expand.grid(genotype = factor(1:6), environment = factor(1:4),
+                    year = factor(1:3), rep = 1:2)
+  d3$yield <- 45 + rnorm(6, 0, 3)[d3$genotype] +
+    rnorm(4, 0, 4)[d3$environment] + rnorm(3, 0, 2)[d3$year] +
+    rnorm(nrow(d3), 0, 2)
+  mixed_crossed(d3, "yield", "1", c("genotype", "environment", "year"))
 }
+}
+\references{
+Searle, S. R., Casella, G. and McCulloch, C. E. (1992).
+\emph{Variance Components}. Wiley, New York.
+
+Cullis, B. R., Smith, A. B. and Coombes, N. E. (2006). On
+the design of early generation variety trials with correlated
+data. \emph{Journal of Agricultural, Biological, and Environmental
+Statistics}, 11(4), 381--393. \doi{10.1198/108571106X154443}
 }

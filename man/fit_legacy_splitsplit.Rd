@@ -18,11 +18,40 @@ An \code{aovlist} object.
 Fit a classical split-split-plot ANOVA
 }
 \examples{
-d <- mixed_data("splitplot"); d$stage <- factor(rep(c("S1","S2"), length.out=nrow(d)))
-# Example 1: three treatment strata
-fit_legacy_splitsplit(d,"yield","block","variety","nitrogen","stage")
-# Example 2: factor-coded nitrogen
-d$nf <- factor(d$nitrogen); fit_legacy_splitsplit(d,"yield","block","variety","nf","stage")
-# Example 3: centered response
-d$yc <- d$yield-mean(d$yield); fit_legacy_splitsplit(d,"yc","block","variety","nitrogen","stage")
+# Scenario 1: simulated three-stratum design, 4 blocks x 2 x 3 x 2
+library(mixedFlowR)
+set.seed(131)
+d1 <- expand.grid(block = factor(1:4), whole = factor(c("W1", "W2")),
+                  sub = factor(c("S1", "S2", "S3")),
+                  subsub = factor(c("A", "B")))
+d1$y <- 20 + 3 * (d1$whole == "W2") + c(0, 2, 4)[d1$sub] +
+  1.5 * (d1$subsub == "B") + rnorm(nrow(d1), 0, 1)
+fit_legacy_splitsplit(d1, "y", "block", "whole", "sub", "subsub")
+# Scenario 2: agronomic strata: irrigation / variety / harvest stage
+library(mixedFlowR)
+set.seed(132)
+d2 <- expand.grid(block = factor(1:5),
+                  irrigation = factor(c("rainfed", "drip", "sprinkler")),
+                  variety = factor(c("V1", "V2")),
+                  stage = factor(c("early", "late")))
+d2$yield <- 35 + c(0, 6, 4)[d2$irrigation] + 3 * (d2$variety == "V2") -
+  2 * (d2$stage == "late") + rnorm(nrow(d2), 0, 1.5)
+fit_legacy_splitsplit(d2, "yield", "block", "irrigation", "variety", "stage")
+# Scenario 3: five blocks, 2 x 2 x 3 strata, log response
+library(mixedFlowR)
+set.seed(133)
+d3 <- expand.grid(block = factor(1:5), tillage = factor(c("conv", "no-till")),
+                  cover = factor(c("bare", "mulch")),
+                  dose = factor(c("low", "mid", "high")))
+d3$log_yield <- 3.5 + 0.2 * (d3$tillage == "no-till") +
+  0.15 * (d3$cover == "mulch") + c(0, 0.2, 0.35)[d3$dose] +
+  rnorm(nrow(d3), 0, 0.12)
+fit_legacy_splitsplit(d3, "log_yield", "block", "tillage", "cover", "dose")
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Gomez, K. A. and Gomez, A. A. (1984). \emph{Statistical Procedures
+for Agricultural Research}, 2nd edition. Wiley, New York.
 }

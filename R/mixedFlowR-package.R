@@ -1,4 +1,4 @@
-#' mixedFlowR: Design-Aware Mixed Models for Agronomic Experiments
+#' mixedFlowR Design-Aware Mixed Models for Agronomic Experiments
 #'
 #' A design-aware orchestration layer for classical and modern mixed-model
 #' analyses in agronomy and related experimental sciences. Estimation is

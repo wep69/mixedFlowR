@@ -4,42 +4,84 @@
 \alias{mixed_blup}
 \title{Extract conditional random-effect predictions (BLUPs/modes)}
 \usage{
-mixed_blup(object, group = NULL)
+mixed_blup(
+  object,
+  group = NULL,
+  format = c("native", "table"),
+  level = 0.95,
+  design_check = c("warn", "error")
+)
 }
 \arguments{
 \item{object}{Fitted object or \code{mixedflow_fit}.}
 
 \item{group}{Optional grouping component.}
+
+\item{format}{Native output (default) or a long table with conditional uncertainty.}
+
+\item{level}{Pointwise conditional interval level for table output.}
+
+\item{design_check}{Warn or error on design risk in table output.}
 }
 \value{
-Backend-specific random-effect table/list.
+Backend-specific random-effect table/list or a standardized conditional prediction table.
 }
 \description{
 Extract conditional random-effect predictions (BLUPs/modes)
 }
+\details{
+Table output uses the native lme4/glmmTMB conditional standard
+deviations. Under Gaussian identity the prediction is an empirical BLUP
+(conditional mean); in a GLMM it is a conditional mode on the link scale,
+not a strict BLUP, and the \code{prediction} column says so. \code{pev} is the
+plug-in conditional prediction-error variance, \code{reliability} is
+\code{1 - pev/term.variance} and \code{accuracy} its square root (a generalized-h2
+analogue only when the level is the selection unit; name the definition).
+Shrinkage is partial pooling toward zero: the variance of the predictions
+is smaller than the term variance and overlapping pointwise intervals do
+not separate neighbouring levels. Pointwise normal plug-in intervals do
+not include all parameter-estimation uncertainty.
+}
 \examples{
-z<-mixed_data("longitudinal")
-# Example 1: random intercept and slope BLUPs
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      f <- mixed_fit(height ~ treatment * time + (time | subject), z)
-      mixed_blup(f)
-  }
+# Scenario 1: Gaussian BLUPs with PEV/reliability (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(11)
+  d1 <- expand.grid(block = factor(1:6), trt = factor(c("a", "b", "c")))
+  d1$y <- 10 + c(0, 2, 4)[d1$trt] + rnorm(6, 0, 1.5)[d1$block] +
+    rnorm(nrow(d1), 0, 1)
+  f1 <- mixed_fit(y ~ trt + (1 | block), d1)
+  head(mixed_blup(f1, format = "table"))
 }
-# Example 2: selected grouping factor
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      f <- mixed_fit(height ~ time + (1 | subject), z)
-      mixed_blup(f, "subject")
-  }
+# Scenario 2: random slopes, selected grouping factor (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(12)
+  d2 <- expand.grid(subject = factor(1:15), time = 0:4)
+  d2$y <- 5 + 0.5 * d2$time + rnorm(15, 0, 1)[d2$subject] +
+    rnorm(15, 0, 0.2)[d2$subject] * d2$time + rnorm(nrow(d2), 0, 0.5)
+  f2 <- mixed_fit(y ~ time + (time | subject), d2)
+  head(mixed_blup(f2, "subject", format = "table"))
 }
-# Example 3: glmmTMB conditional effects
-c <- mixed_data("counts")
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) {
-      f <- mixed_glmm(count ~ treatment + (1 | plot), c, family = poisson(), 
-          engine = "glmmTMB")
-      mixed_blup(f)
-  }
+# Scenario 3: GLMM conditional modes, not strict BLUPs (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(13)
+  d3 <- expand.grid(plot = factor(1:20), trt = factor(c("a", "b")))
+  d3$count <- rpois(nrow(d3), exp(1 + 0.5 * (d3$trt == "b") +
+                                    rnorm(20, 0, 0.4)[d3$plot]))
+  f3 <- mixed_glmm(count ~ trt + (1 | plot), d3, family = poisson(),
+                   engine = "glmmTMB")
+  head(mixed_blup(f3, format = "table"))
 }
+}
+\references{
+Robinson, G. K. (1991). That BLUP is a good thing: the
+estimation of random effects. \emph{Statistical Science}, 6(1),
+15--32. \doi{10.1214/ss/1177011926}
+
+Cullis, B. R., Smith, A. B. and Coombes, N. E. (2006). On
+the design of early generation variety trials with correlated
+data. \emph{Journal of Agricultural, Biological, and Environmental
+Statistics}, 11(4), 381--393. \doi{10.1198/108571106X154443}
 }

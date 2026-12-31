@@ -2,38 +2,91 @@
 % Please edit documentation in R/bayes.R
 \name{mixed_posterior}
 \alias{mixed_posterior}
-\title{Extract posterior draws}
+\title{Extract posterior draws, or summarise them with ROPE/diagnostics}
 \usage{
-mixed_posterior(object, variables = NULL)
+mixed_posterior(
+  object,
+  variables = NULL,
+  rope = NULL,
+  threshold = NULL,
+  level = 0.95,
+  summary = FALSE
+)
 }
 \arguments{
-\item{object}{Bayesian fit.}
+\item{object}{Bayesian fit, or a numeric data frame/matrix of draws.}
 
 \item{variables}{Optional posterior variable selection passed to \code{posterior::subset_draws}.}
+
+\item{rope}{Optional length-2 numeric region of practical equivalence.}
+
+\item{threshold}{Optional scalar threshold for \code{prob.gt.threshold}.}
+
+\item{level}{Credible interval level.}
+
+\item{summary}{Return the summary table even without rope/threshold.}
 }
 \value{
-A \code{draws_df} object.
+A \code{draws_df} object, or a summary data frame.
 }
 \description{
-Extract posterior draws
+Extract posterior draws, or summarise them with ROPE/diagnostics
+}
+\details{
+With no \code{rope}, \code{threshold} or \code{summary}, returns the
+posterior draws unchanged. Otherwise returns one row per
+variable: posterior mean/median/SD, an equal-tailed credible
+interval (labelled credible, never confidence), the ROPE
+decomposition \code{prob.below} / \code{prob.in.rope} / \code{prob.above}
+(summing to 1; Kruschke 2018), \code{prob.gt.threshold} for an
+agronomically meaningful threshold, and MCMC diagnostics
+(R-hat, bulk/tail ESS) when the \code{posterior} package can compute
+them -- a missing diagnostic is reported as \code{NA} with
+\code{diagnostics.available = FALSE}, never as a pass. A numeric
+data frame/matrix of draws is also accepted (declared in the
+\code{source} attribute), which keeps ROPE arithmetic usable on
+draws exported from elsewhere; non-Bayesian model objects are
+still refused.
 }
 \examples{
-# Example 1: all draws
+# Example 1: ROPE decomposition on planted draws (known truth)
+library(mixedFlowR)
+set.seed(85)
+draws1 <- data.frame(b_trt = rnorm(4000, mean = 0.02, sd = 0.1),
+                     b_dose = rnorm(4000, mean = 1.5, sd = 0.3))
+mixed_posterior(draws1, rope = c(-0.1, 0.1), threshold = 1)
+# Example 2: summary for one variable; diagnostics declared unavailable
+# for supplied draws without chain structure (NA, never a pass)
+library(mixedFlowR)
+set.seed(86)
+draws2 <- data.frame(b_trt = rnorm(4000, mean = 0.8, sd = 0.25),
+                     b_dose = rnorm(4000, mean = -0.4, sd = 0.2))
+mixed_posterior(draws2, variables = "b_trt", summary = TRUE)
+# Example 3: posterior draws from a fitted Bayesian model
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(87)
+d3 <- expand.grid(subject = factor(1:24), time = 0:4)
+d3$height <- 20 + 1.5 * d3$time + rnorm(24, 0, 2)[d3$subject] +
+  rnorm(nrow(d3), 0, 1)
 \dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_posterior(m)
+  m3 <- mixed_bayes(height ~ time + (1 | subject), d3, chains = 2,
+                    iter = 1000, seed = 87)
+  mixed_posterior(m3, "b_time", rope = c(-0.1, 0.1))
 }
-# Example 2: fixed effect draws
-\dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_posterior(m, "b_time")
 }
-# Example 3: multiple variables
-\dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_posterior(m, c("b_Intercept", "b_time"))
-}
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
+
+Kruschke, J. K. (2018). Rejecting or accepting parameter values in
+Bayesian estimation. \emph{Advances in Methods and Practices in
+Psychological Science}, 1(2), 270--280.
+\doi{10.1177/2515245918771304}
+
+Vehtari, A., Gelman, A., Simpson, D., Carpenter, B. and Burkner,
+P.-C. (2021). Rank-normalization, folding, and localization: an
+improved R-hat for assessing convergence of MCMC. \emph{Bayesian
+Analysis}, 16(2), 667--718. \doi{10.1214/20-BA1221}
 }

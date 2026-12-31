@@ -41,16 +41,69 @@ A \code{mixedflow_fit} wrapping a \code{brmsfit}.
 \description{
 Fit a Bayesian multilevel model
 }
-\examples{
-d<-mixed_data("longitudinal")
-# Example 1: Gaussian random intercept
-\dontrun{mixed_bayes(height~treatment*time+(1|subject),d,chains=2,iter=1000)}
-# Example 2: random slope
-\dontrun{mixed_bayes(height~time+(time|subject),d,chains=2,iter=1000)}
-# Example 3: binomial multilevel model
-\dontrun{
-  b <- mixed_data("binomial")
-  mixed_bayes(diseased | trials(total) ~ treatment + (1 | block), b, family = binomial(), 
-      chains = 2, iter = 1000)
+\details{
+Priors are part of the model: when \code{prior = NULL} the
+\code{brms} default (weakly informative) priors are used and that fact
+is recorded in \verb{$specification$prior_note}; inspect them with
+\code{\link[=mixed_prior]{mixed_prior()}} before sampling and justify them on the response
+scale. The sampler configuration (chains, iterations, seed,
+backend) is recorded in \verb{$specification}. Convergence is not
+assumed: check R-hat/ESS with \code{mixed_posterior(..., summary = TRUE)} and predictive adequacy with \code{\link[=mixed_pp_check]{mixed_pp_check()}} /
+\code{\link[=mixed_loo]{mixed_loo()}}. An absent \code{brms}/Stan toolchain is a clear error
+naming the missing engine; no frequentist substitute is fitted.
 }
+\examples{
+# Example 1: invalid backend, sampler and prior refused before Stan
+library(mixedFlowR)
+set.seed(76)
+d1 <- expand.grid(subject = factor(1:12), time = 0:3)
+d1$height <- 20 + 1.5 * d1$time + rnorm(12, 0, 2)[d1$subject] +
+  rnorm(nrow(d1), 0, 1)
+tryCatch(mixed_bayes(height ~ time + (1 | subject), d1,
+                     backend = "mock"),
+         error = function(e) conditionMessage(e))
+tryCatch(mixed_bayes(height ~ time + (1 | subject), d1, chains = 0),
+         error = function(e) conditionMessage(e))
+tryCatch(mixed_bayes(height ~ time + (1 | subject), d1,
+                     prior = "normal(0, 1)"),
+         error = function(e) conditionMessage(e))
+# Example 2: Gaussian random intercept, declared priors
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(77)
+d2 <- expand.grid(subject = factor(1:24), time = 0:4,
+                  trt = factor(c("a", "b")))
+d2$height <- 20 + 1.5 * d2$time + 2 * (d2$trt == "b") +
+  rnorm(24, 0, 2)[d2$subject] + rnorm(nrow(d2), 0, 1)
+\dontrun{
+  mixed_bayes(height ~ trt * time + (1 | subject), d2,
+              prior = c(brms::prior(normal(20, 10), class = "Intercept"),
+                        brms::prior(normal(0, 3), class = "b"),
+                        brms::prior(exponential(1), class = "sd")),
+              chains = 2, iter = 1000, seed = 77)
+}
+# Example 3: binomial multilevel model, default priors recorded
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(78)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+d3$total <- 40L
+d3$diseased <- rbinom(nrow(d3), d3$total,
+                      plogis(-1 + 0.8 * (d3$trt == "b") +
+                             rnorm(16, 0, 0.5)[d3$block]))
+\dontrun{
+  f3 <- mixed_bayes(diseased | trials(total) ~ trt + (1 | block), d3,
+                    family = binomial(), chains = 2, iter = 1000,
+                    seed = 78)
+  f3$specification$prior_note
+}
+}
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
+
+Gelman, A., Simpson, D. and Betancourt, M. (2017). The prior can
+often only be understood in the context of the likelihood.
+\emph{Entropy}, 19(10), 555. \doi{10.3390/e19100555}
 }

@@ -26,20 +26,54 @@ A \code{mixedflow_fit}.
 Fit a binomial mixed model
 }
 \examples{
-b<-mixed_data("binomial")
-# Example 1: treatment incidence
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_binomial(b, "diseased", 
-      "healthy", "treatment", "block")
+# Example 1: treatment incidence, block random intercept (lme4)
+library(mixedFlowR)
+set.seed(64)
+d1 <- expand.grid(block = factor(1:12), trt = factor(c("a", "b")))
+d1$total <- 40L
+d1$diseased <- rbinom(nrow(d1), d1$total,
+                      plogis(-1.2 + 0.9 * (d1$trt == "b") +
+                             rnorm(12, 0, 0.5)[d1$block]))
+d1$healthy <- d1$total - d1$diseased
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_binomial(d1, "diseased", "healthy", "trt", "block")
 }
-# Example 2: include plot as grouping factor
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_binomial(b, "diseased", 
-      "healthy", "treatment", "plot")
+# Example 2: plot grouping and a quantitative dose covariate (glmmTMB)
+library(mixedFlowR)
+set.seed(65)
+d2 <- expand.grid(plot = factor(1:30), dose = c(0, 1, 2))
+d2$total <- 25L
+d2$diseased <- rbinom(nrow(d2), d2$total,
+                      plogis(-0.5 - 0.6 * d2$dose +
+                             rnorm(30, 0, 0.4)[d2$plot]))
+d2$healthy <- d2$total - d2$diseased
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_binomial(d2, "diseased", "healthy", "dose", "plot",
+                 engine = "glmmTMB")
 }
-# Example 3: glmmTMB backend
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_binomial(b, "diseased", 
-      "healthy", "treatment", "block", engine = "glmmTMB")
+# Example 3: factorial fixed part, environment grouping (lme4)
+library(mixedFlowR)
+set.seed(66)
+d3 <- expand.grid(env = factor(1:10), trt = factor(c("a", "b")),
+                  cultivar = factor(c("x", "y")))
+d3$total <- 30L
+d3$diseased <- rbinom(nrow(d3), d3$total,
+                      plogis(-1 + 0.7 * (d3$trt == "b") +
+                             0.5 * (d3$cultivar == "y") +
+                             rnorm(10, 0, 0.6)[d3$env]))
+d3$healthy <- d3$total - d3$diseased
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_binomial(d3, "diseased", "healthy", "trt * cultivar", "env")
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
 }

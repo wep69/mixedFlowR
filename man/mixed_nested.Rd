@@ -24,21 +24,40 @@ A \code{mixedflow_fit}.
 Fit nested random effects
 }
 \examples{
-d<-mixed_data("splitplot"); d$wp<-interaction(d$block,d$variety)
-# Example 1: block/whole-plot nesting
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_nested(d, "yield", "variety*nitrogen", 
-      c("block", "wp"))
+# Scenario 1: whole plots nested in blocks (split-plot strata)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("splitplot")
+  d1$wp <- interaction(d1$block, d1$variety)
+  mixed_nested(d1, "yield", "variety*nitrogen", c("block", "wp"))
 }
-# Example 2: one nesting level
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_nested(d, "yield", "variety*nitrogen", 
-      "block")
+# Scenario 2: three simulated nesting levels, site / block / plot
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(221)
+  d2 <- expand.grid(site = factor(1:4), block = factor(1:3),
+                    plot = factor(1:2), trt = factor(c("a", "b")))
+  d2$y <- 10 + 2 * (d2$trt == "b") + rnorm(4, 0, 1.5)[d2$site] +
+    rnorm(nrow(d2), 0, 1)
+  mixed_nested(d2, "y", "trt", c("site", "block", "plot"))
 }
-# Example 3: factor-coded nitrogen
-d$nf <- factor(d$nitrogen)
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_nested(d, "yield", "variety*nf", 
-      c("block", "wp"))
+# Scenario 3: unbalanced nested design with a quantitative covariate
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(222)
+  d3 <- expand.grid(farm = factor(1:6), field = factor(1:3),
+                    dose = c(0, 50, 100))
+  d3$y <- 30 + 0.08 * d3$dose + rnorm(6, 0, 2)[d3$farm] +
+    rnorm(nrow(d3), 0, 1.5)
+  d3 <- d3[-c(3, 17, 40), ]
+  mixed_nested(d3, "y", "dose", c("farm", "field"))
 }
+}
+\references{
+Searle, S. R., Casella, G. and McCulloch, C. E. (1992).
+\emph{Variance Components}. Wiley, New York.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

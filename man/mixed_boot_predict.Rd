@@ -2,7 +2,7 @@
 % Please edit documentation in R/bootstrap.R
 \name{mixed_boot_predict}
 \alias{mixed_boot_predict}
-\title{Bootstrap predictions from a linear mixed model}
+\title{Bootstrap mean predictions from a mixed model}
 \usage{
 mixed_boot_predict(
   object,
@@ -11,11 +11,15 @@ mixed_boot_predict(
   level = 0.95,
   re.form = NA,
   seed = 123,
-  ...
+  ...,
+  scale = c("link", "response"),
+  min_valid = 0.95,
+  design_check = c("warn", "error"),
+  interval = c("percentile", "transformed", "t")
 )
 }
 \arguments{
-\item{object}{Fitted \code{lmer} model.}
+\item{object}{Fitted supported mixed model.}
 
 \item{newdata}{Prediction data.}
 
@@ -27,37 +31,62 @@ mixed_boot_predict(
 
 \item{seed}{Seed.}
 
-\item{...}{Additional \code{bootMer} arguments.}
+\item{...}{Audited serial or installed lme4 PSOCK bootstrap options.}
+
+\item{scale}{Link or response mean.}
+
+\item{min_valid}{Minimum valid fraction for percentile intervals.}
+
+\item{design_check}{Experimental-unit audit policy.}
+
+\item{interval}{\code{percentile} (default), \code{transformed} or \code{t}
+(identity scale for mean predictions, declared in \code{ci_info}).}
 }
 \value{
-Prediction table with percentile intervals.
+Prediction table with pointwise percentile intervals and a bootstrap audit attribute.
 }
 \description{
-Bootstrap predictions from a linear mixed model
+Bootstrap mean predictions from a mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: population predictions
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      g <- data.frame(time = c(0, 5), subject = d$subject[1])
-      mixed_boot_predict(m, g, B = 20)
-  }
+# Example 1: population mean predictions (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(51); d1 <- expand.grid(subject = factor(1:12), time = 0:3)
+  d1$y <- 5 + 0.4*d1$time + rnorm(12,0,1)[d1$subject] + rnorm(nrow(d1),0,0.4)
+  m1 <- mixed_fit(y ~ time + (1|subject), d1)
+  print(suppressWarnings(mixed_boot_predict(
+    m1, data.frame(time = c(0,3), subject = d1$subject[1]), B = 49, seed = 1)))
 }
-# Example 2: conditional predictions
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      g <- d[1:3, ]
-      mixed_boot_predict(m, g, B = 20, re.form = NULL)
-  }
+# Example 2: conditional predictions, t interval, few subjects
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(52); d2 <- expand.grid(subject = factor(1:6), time = 0:3)
+  d2$y <- 5 + 0.4*d2$time + rnorm(6,0,1)[d2$subject] + rnorm(nrow(d2),0,0.4)
+  m2 <- mixed_fit(y ~ time + (1|subject), d2)
+  print(suppressWarnings(mixed_boot_predict(
+    m2, d2[1:3,], B = 49, seed = 2, re.form = NULL, interval = "t")))
 }
-# Example 3: 90 percent interval
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_boot_predict(m, d[1:4, ], B = 20, level = 0.9)
-  }
+# Example 3: 90 percent interval, treatment by time (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(53)
+  d3 <- expand.grid(subject = factor(1:14), time = 0:3)
+  d3$trt <- factor(rep(c("a","b"), each = 28))
+  d3$y <- 5 + 0.4*d3$time + (d3$trt=="b") + rnorm(14,0,1)[d3$subject] +
+    rnorm(nrow(d3),0,0.4)
+  m3 <- mixed_fit(y ~ trt*time + (1|subject), d3)
+  print(suppressWarnings(mixed_boot_predict(
+    m3, d3[1:4,], B = 49, seed = 3, level = 0.9)))
 }
+}
+\references{
+Davison, A. C. and Hinkley, D. V. (1997). \emph{Bootstrap Methods and
+Their Application}. Cambridge University Press.
+
+Efron, B. and Tibshirani, R. J. (1993). \emph{An Introduction to the
+Bootstrap}. Chapman and Hall, New York.
 }

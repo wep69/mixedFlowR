@@ -1,5 +1,5 @@
 ---
-title: "State of the Art: mixedFlowR in the R Mixed-Model Ecosystem"
+title: "State of the Art - mixedFlowR in the R Mixed-Model Ecosystem"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
@@ -8,7 +8,7 @@ output:
 bibliography: references.bib
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{State of the Art: mixedFlowR in the R Mixed-Model Ecosystem}
+  %\VignetteIndexEntry{State of the Art - mixedFlowR in the R Mixed-Model Ecosystem}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

@@ -20,21 +20,45 @@ A list containing legacy and \code{lme4} fits plus fixed and variance-component 
 Fits the classical error-stratum ANOVA and the corresponding Gaussian mixed model. This is intended for balanced designs and teaching/auditing.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: canonical comparison
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) compare_legacy_mixed(d, "yield", 
-      "block", "variety", "nitrogen")
+# Scenario 1: canonical REML comparison on the teaching split-plot
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("splitplot")
+  x1 <- compare_legacy_mixed(d1, "yield", "block", "variety", "nitrogen")
+  x1$fixed
+  x1$variance
 }
-# Example 2: nitrogen factor
-d$nf <- factor(d$nitrogen)
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) compare_legacy_mixed(d, "yield", 
-      "block", "variety", "nf")
+# Scenario 2: simulated balanced design with strong whole-plot variance
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(121)
+  d2 <- expand.grid(block = factor(1:6),
+                    irrigation = factor(c("rainfed", "drip")),
+                    cultivar = factor(c("C1", "C2", "C3")))
+  d2$yield <- 40 + 6 * (d2$irrigation == "drip") +
+    c(0, 2, 5)[d2$cultivar] +
+    rnorm(12, 0, 3)[interaction(d2$block, d2$irrigation)] +
+    rnorm(nrow(d2), 0, 1)
+  x2 <- compare_legacy_mixed(d2, "yield", "block", "irrigation", "cultivar")
+  head(x2$legacy_anova)
+  x2$variance
 }
-# Example 3: ML sensitivity fit
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) compare_legacy_mixed(d, "yield", 
-      "block", "variety", "nitrogen", REML = FALSE)
+# Scenario 3: ML fit with factor-coded nitrogen doses
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d3 <- mixed_data("splitplot")
+  d3$nitrogen_f <- factor(d3$nitrogen)
+  x3 <- compare_legacy_mixed(d3, "yield", "block", "variety", "nitrogen_f",
+                             REML = FALSE)
+  x3$fixed
 }
+}
+\references{
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
+
+Littell, R. C., Milliken, G. A., Stroup, W. W.,
+Wolfinger, R. D. and Schabenberger, O. (2006). \emph{SAS for Mixed
+Models}, 2nd edition. SAS Institute, Cary, NC.
 }

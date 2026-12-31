@@ -2,7 +2,7 @@
 % Please edit documentation in R/covariance.R
 \name{mixed_spatiotemporal}
 \alias{mixed_spatiotemporal}
-\title{Fit a spatiotemporal structured mixed model}
+\title{Fit temporal or separable two- or three-axis covariance mixed models}
 \usage{
 mixed_spatiotemporal(
   data,
@@ -12,7 +12,14 @@ mixed_spatiotemporal(
   group,
   structure = c("ou", "ar1"),
   family = stats::gaussian(),
-  ...
+  ...,
+  second_axis = NULL,
+  axis_structures = NULL,
+  random_groups = NULL,
+  design = NULL,
+  design_action = c("warn", "error"),
+  REML = NULL,
+  third_axis = NULL
 )
 }
 \arguments{
@@ -22,38 +29,86 @@ mixed_spatiotemporal(
 
 \item{fixed}{Fixed-effect RHS text.}
 
-\item{time}{Numeric or ordered time variable.}
+\item{time}{Numeric time or first repeated axis for a separable fit.}
 
-\item{group}{Grouping factor.}
+\item{group}{Globally unique subject or covariance-block column.}
 
 \item{structure}{\code{ou} for irregular continuous time or \code{ar1} for ordered visits.}
 
 \item{family}{\code{glmmTMB} family.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional mixed_fit arguments for the single-axis route; not accepted for the separable candidate.}
+
+\item{second_axis}{Optional second repeat-axis column for a Gaussian sommer fit.}
+
+\item{axis_structures}{Two or three covariance names (ar1, arh1, cs, us, diag, iid), in axis order.}
+
+\item{random_groups}{Explicit random-intercept ID columns for the separable model (character(0) for none).}
+
+\item{design}{Design-audit specification. Required for the separable route.}
+
+\item{design_action}{Warn or stop on design risks in the single-axis route. The separable route always rejects declared replication and missing-stratum risks.}
+
+\item{REML}{Optional likelihood choice for the single-axis route; default FALSE preserves the original ML fit. The separable route uses native Gaussian REML.}
+
+\item{third_axis}{Optional third repeat-axis column. Requires second_axis and three explicit structures.}
 }
 \value{
 A \code{mixedflow_fit}.
 }
 \description{
-Fit a spatiotemporal structured mixed model
+Fit temporal or separable two- or three-axis covariance mixed models
+}
+\details{
+Single-axis fits are temporal only. The two- or three-axis candidate delegates a residual Kronecker product to sommer >= 4.5.32, using an explicit pairing key. MixedFlowR inference adapters for this candidate are not yet certified.
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: OU component for time
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatiotemporal(d, "height", 
-      "treatment*time", "time", "subject", "ou")
+# Example 1: OU component for irregular times (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(771)
+  tt <- c(0, 2, 5, 9)
+  d1 <- expand.grid(time = tt, subject = factor(1:30))
+  d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+  S <- 1.1^2 * 0.85^abs(outer(tt, tt, "-"))
+  err <- as.vector(t(matrix(rnorm(30 * 4), 30) \%*\% chol(S)))
+  d1$y <- 10 + 0.4 * d1$time + (d1$treatment == "b") * 2 + err
+  mixed_spatiotemporal(d1, "y", "treatment*time", "time", "subject", "ou")
 }
-# Example 2: ordered AR1 component
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatiotemporal(d, "height", 
-      "time", "time", "subject", "ar1")
+# Example 2: ordered-visit AR(1) component (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(772)
+  d2 <- expand.grid(time = 0:4, subject = factor(1:30))
+  S <- 0.6^abs(outer(0:4, 0:4, "-"))
+  err <- as.vector(t(matrix(rnorm(30 * 5), 30) \%*\% chol(S)))
+  d2$y <- 10 + 0.5 * d2$time + err
+  mixed_spatiotemporal(d2, "y", "time", "time", "subject", "ar1")
 }
-# Example 3: non-Gaussian repeated counts
-c <- mixed_data("counts")
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatiotemporal(c, "count", 
-      "treatment*time", "time", "plot", "ou", glmmTMB::nbinom2())
+# Example 3: OU component for repeated counts (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(761)
+  tt <- c(0, 1.5, 4, 7)
+  d3 <- expand.grid(time = tt, plot = factor(1:36))
+  d3$treatment <- factor(ifelse(as.integer(d3$plot) \%\% 2, "a", "b"))
+  S <- 0.45^2 * 0.8^abs(outer(tt, tt, "-"))
+  err <- as.vector(t(matrix(rnorm(36 * 4), 36) \%*\% chol(S)))
+  d3$count <- rnbinom(nrow(d3), size = 4,
+                      mu = exp(1.4 + 0.08 * d3$time +
+                               (d3$treatment == "b") * 0.4 + err))
+  mixed_spatiotemporal(d3, "count", "treatment*time", "time", "plot",
+                       "ou", glmmTMB::nbinom2())
 }
+}
+\references{
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
+
+Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
+\emph{Analysis of Longitudinal Data}, 2nd edition. Oxford University
+Press, Oxford.
 }

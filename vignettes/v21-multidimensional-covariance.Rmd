@@ -1,0 +1,42 @@
+---
+title: "Medidas repetidas multidimensionais e covariância"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Medidas repetidas multidimensionais e covariância}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+A unidade de randomização não é a linha do banco de dados. Em parcelas subdivididas, A é aplicado à parcela principal e B à subparcela. Tempo, linha e coluna descrevem medições repetidas na subparcela. A declaração de `randomization` precisa identificar as unidades de cada fator. As coordenadas não constituem novas repetições independentes.
+
+A rota gaussiana de dois ou três eixos usa `sommer` >= 4.5.32, com uma escala residual e fatores de forma normalizados:
+
+$$R_b=\sigma^2(K_1\otimes K_2\otimes K_3).$$
+
+Em grades incompletas, somente as coordenadas observadas devem participar da verossimilhança. A matriz de coordenadas retornada pelo motor não é a matriz marginal de todas as observações. A hipótese de separabilidade, a independência condicional dos blocos de covariância e a identificação dos parâmetros precisam ser avaliadas. Não se substitui a covariância por interceptos independentes. Um ajuste não gaussiano não é transformado automaticamente em gaussiano.
+
+```{r, eval=FALSE}
+library(mixedFlowR)
+# d deve conter as chaves únicas whole e plot e as colunas indicadas.
+design <- list(block="block", whole="A", sub="B", subject="plot",
+  repeat_axes=c("time","row","column"),
+  axis_types=c(time="time",row="space",column="space"),
+  randomization=list(A="whole", B="plot"),
+  unit_strata=list(block="block", whole="whole"))
+m <- mixed_spatiotemporal(d,"yield","A*B+time+row+column","time","plot",
+  second_axis="row", third_axis="column", axis_structures=rep("ar1",3),
+  random_groups=c("block","whole"), design=design)
+dg <- mixed_diagnose(m,covariance=TRUE)$covariance
+```
+
+`axis_support` informa níveis, contagem aproximada de parâmetros e fatias com suporte. Autovalores, condicionamento e limites são diagnósticos numéricos, não testes de identificabilidade. A inferência estrita do adaptador sommer continua bloqueada até a confirmação do pareamento, dos estratos e da calibração local. Os erros padrão da matriz de covariância são aproximações delta nativas, quando calculadas, e não intervalos certificados.
+
+Para modelos `nlme::lme` de um nível de agrupamento, `mixed_diagnose(m,covariance=TRUE)` retorna blocos condicionais nativos, e ACF normalizada apenas quando o ordenamento e o espaçamento dos tempos são verificáveis. A opção `mixed_compare(..., method="covariance-information")` exige os mesmos dados, efeitos fixos e agrupamentos aleatórios. Ela apresenta AIC e BIC, não testes de razão de verossimilhança para componentes na fronteira. Não seleciona a estrutura automaticamente.
+
+## English
+
+The treatment randomization unit is not the data row. The whole plot receives A, the subplot receives B, and repeated time, row and column measurements belong to the subplot. Explicit keys preserve pairing. The Gaussian candidate delegates a normalized two- or three-factor residual Kronecker covariance to sommer. Missing coordinates, separability, rank and boundary behavior require local validation. The coordinate matrix is not the observation-level marginal covariance. No simplification or Gaussian substitution is performed. Native covariance diagnostics report matrix conditioning, boundary flags and delta-method uncertainty where available. Strict inference remains blocked for unverified sommer grouping and analysis-row adapters. For eligible nlme candidates, information criteria compare the same fixed and random specification only. No automatic covariance selection or boundary LRT is performed.
+
+Official documentation: [sommer mmes](https://covaruber.github.io/sommer/reference/mmes.html), [covmatrix_mmes](https://covaruber.github.io/sommer/reference/covmatrix_mmes.html), [nlme getVarCov](https://stat.ethz.ch/R-manual/R-devel/library/nlme/html/getVarCov.html).

@@ -1,0 +1,27 @@
+{
+  "version": "0.1.0.9045",
+  "baseline_manifest_verified": 288,
+  "R_files_lexically_checked": 85,
+  "lexical_failures": [],
+  "original_exports_preserved": 77,
+  "new_exports": [
+    "mixed_batch",
+    "mixed_batch_plot",
+    "mixed_batch_table"
+  ],
+  "new_test_blocks": 7,
+  "runtime": "deferred_local",
+  "changed_baseline_files": [
+    "CITATION.cff",
+    "DESCRIPTION",
+    "NAMESPACE",
+    "NEWS.md",
+    "STATIC_VALIDATION.json",
+    "STATIC_VALIDATION.md",
+    "_pkgdown.yml",
+    "audit/PLANO_IMPLEMENTACAO.md",
+    "inst/metadata/build_state.json",
+    "tools/static_audit.py",
+    "vignettes/v20-api-example-catalog.Rmd"
+  ]
+}

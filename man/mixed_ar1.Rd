@@ -12,7 +12,10 @@ mixed_ar1(
   group,
   engine = c("nlme", "lme4", "glmmTMB"),
   family = stats::gaussian(),
-  ...
+  ...,
+  random = NULL,
+  REML = NULL,
+  correlation_group = NULL
 )
 }
 \arguments{
@@ -22,7 +25,7 @@ mixed_ar1(
 
 \item{fixed}{Fixed-effect RHS text.}
 
-\item{time}{Ordered time variable.}
+\item{time}{Finite integer visit index. For structured random terms, globally observed visits must be consecutive.}
 
 \item{group}{Grouping variable.}
 
@@ -31,6 +34,12 @@ mixed_ar1(
 \item{family}{Response family for \code{glmmTMB}/\code{lme4}.}
 
 \item{...}{Additional backend arguments.}
+
+\item{random}{Optional explicit nlme random-effects specification; default is an intercept by group.}
+
+\item{REML}{Likelihood choice; AR1 defaults to REML for Gaussian families, CAR1 to TRUE.}
+
+\item{correlation_group}{Optional nlme nested grouping columns from outermost to innermost; last must be group.}
 }
 \value{
 A \code{mixedflow_fit}.
@@ -42,20 +51,46 @@ Fit a discrete AR(1) mixed model
 With \code{nlme}, AR(1) is a residual correlation. With \code{lme4} or \code{glmmTMB}, the structured term represents a structured random component and should not be interpreted as identical to a residual AR(1).
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: residual AR1
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_ar1(d, "height", "treatment*time", 
-      "time", "subject")
+# Example 1: residual AR(1) correlation, nlme (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(121)
+  d1 <- expand.grid(subject = factor(1:24), time = 0:4)
+  d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+  d1$y <- 10 + 0.5 * d1$time + (d1$treatment == "b") +
+    rnorm(24, 0, 0.8)[d1$subject] + rnorm(nrow(d1), 0, 0.7)
+  mixed_ar1(d1, "y", "treatment*time", "time", "subject")
 }
-# Example 2: lme4 structured component
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_ar1(d, "height", "treatment*time", 
-      "time", "subject", engine = "lme4")
+# Example 2: structured AR(1) random component, lme4 (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(34)
+  d2 <- expand.grid(time = 0:4, subject = factor(1:30))
+  d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+  S <- 0.7^abs(outer(0:4, 0:4, "-"))
+  err <- as.vector(t(matrix(rnorm(30 * 5), 30) \%*\% chol(S)))
+  d2$y <- 10 + 0.5 * d2$time + (d2$treatment == "b") + err
+  mixed_ar1(d2, "y", "treatment*time", "time", "subject", engine = "lme4")
 }
-# Example 3: glmmTMB structured component
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_ar1(d, "height", "treatment*time", 
-      "time", "subject", engine = "glmmTMB")
+# Example 3: structured AR(1) for Poisson counts, glmmTMB (own data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(33)
+  d3 <- expand.grid(time = 0:4, plot = factor(1:30))
+  d3$treatment <- factor(ifelse(as.integer(d3$plot) \%\% 2, "a", "b"))
+  S <- 0.35^2 * 0.6^abs(outer(0:4, 0:4, "-"))
+  err <- as.vector(t(matrix(rnorm(30 * 5), 30) \%*\% chol(S)))
+  d3$count <- rpois(nrow(d3), exp(1.2 + 0.15 * d3$time +
+                                  (d3$treatment == "b") * 0.3 + err))
+  mixed_ar1(d3, "count", "treatment*time", "time", "plot",
+            engine = "glmmTMB", family = poisson())
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Diggle, P. J., Heagerty, P., Liang, K.-Y. and Zeger, S. L. (2002).
+\emph{Analysis of Longitudinal Data}, 2nd edition. Oxford University
+Press, Oxford.
 }

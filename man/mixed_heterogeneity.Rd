@@ -7,10 +7,16 @@
 mixed_heterogeneity(
   formula,
   data,
-  random,
-  variance_group,
+  random = NULL,
+  variance_group = NULL,
   correlation = NULL,
-  ...
+  ...,
+  variance_function = NULL,
+  engine = c("nlme", "glmmTMB"),
+  dispformula = NULL,
+  family = stats::gaussian(),
+  REML = NULL,
+  method = NULL
 )
 }
 \arguments{
@@ -20,11 +26,23 @@ mixed_heterogeneity(
 
 \item{random}{\code{nlme} random-effects formula.}
 
-\item{variance_group}{Factor defining residual variance strata.}
+\item{variance_group}{One or more columns defining joint residual variance strata for nlme.}
 
 \item{correlation}{Optional \code{nlme} correlation structure.}
 
-\item{...}{Additional \code{nlme::lme} arguments.}
+\item{...}{Additional backend arguments, including design and design_action.}
+
+\item{variance_function}{Optional native nlme varFunc (including varComb). Mutually exclusive with variance_group.}
+
+\item{engine}{Residual variance in nlme or family-specific dispersion in glmmTMB.}
+
+\item{dispformula}{Explicit one-sided dispersion formula for glmmTMB.}
+
+\item{family}{Response family; nlme requires Gaussian identity.}
+
+\item{REML}{Likelihood choice; defaults to TRUE for Gaussian identity and FALSE otherwise.}
+
+\item{method}{Legacy nlme likelihood choice (ML or REML); do not combine with REML.}
 }
 \value{
 A \code{mixedflow_fit}.
@@ -33,22 +51,47 @@ A \code{mixedflow_fit}.
 Fit a heterogeneous-residual linear mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: treatment-specific residual variance
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_heterogeneity(height ~ 
-      treatment * time, d, ~1 | subject, "treatment")
+# Example 1: treatment-specific residual variance, nlme (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(111)
+  d1 <- expand.grid(subject = factor(1:24), time = 0:3)
+  d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+  d1$y <- 10 + 0.5 * d1$time + (d1$treatment == "b") +
+    rnorm(24, 0, 0.8)[d1$subject] +
+    rnorm(nrow(d1), 0, ifelse(d1$treatment == "b", 1.5, 0.6))
+  mixed_heterogeneity(y ~ treatment * time, d1, ~1 | subject, "treatment")
 }
-# Example 2: time-specific residual variance
-d$timef <- factor(d$time)
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_heterogeneity(height ~ 
-      treatment * time, d, ~1 | subject, "timef")
+# Example 2: occasion-specific residual variance, nlme (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(112)
+  d2 <- expand.grid(subject = factor(1:24), time = 0:3)
+  d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+  d2$timef <- factor(d2$time)
+  d2$y <- 10 + 0.5 * d2$time + (d2$treatment == "b") +
+    rnorm(24, 0, 0.8)[d2$subject] +
+    rnorm(nrow(d2), 0, c(0.5, 0.8, 1.2, 1.6)[d2$timef])
+  mixed_heterogeneity(y ~ treatment * time, d2, ~1 | subject, "timef")
 }
-# Example 3: heterogeneity plus AR1
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_heterogeneity(height ~ 
-      treatment * time, d, ~1 | subject, "treatment", nlme::corAR1(form = ~time | 
-      subject))
+# Example 3: glmmTMB dispersion model instead of nlme strata (own data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(113)
+  d3 <- expand.grid(subject = factor(1:24), time = 0:3)
+  d3$treatment <- factor(ifelse(as.integer(d3$subject) \%\% 2, "a", "b"))
+  d3$y <- 10 + 0.5 * d3$time + (d3$treatment == "b") +
+    rnorm(24, 0, 1)[d3$subject] +
+    rnorm(nrow(d3), 0, ifelse(d3$treatment == "b", 1.6, 0.6))
+  mixed_heterogeneity(y ~ treatment * time + (1 | subject), d3,
+                      engine = "glmmTMB", dispformula = ~treatment)
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Zuur, A. F., Ieno, E. N., Walker, N. J., Saveliev, A. A. and Smith,
+G. M. (2009). \emph{Mixed Effects Models and Extensions in Ecology with R}.
+Springer, New York.
 }

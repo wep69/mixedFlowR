@@ -1,0 +1,34 @@
+---
+title: "Tabelas científicas de modelos mistos"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Tabelas científicas de modelos mistos}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+As tabelas fatoriais usam `mixed_cld()` com fatores explícitos. Os contrastes usam `mixed_contrasts()` com fator focal explícito. Médias, IC e letras são preservados sem novos testes. Os símbolos minúsculos, maiúsculos e gregos comparam somente níveis do fator correspondente dentro de cada combinação dos demais fatores. Letras iguais não demonstram equivalência. Os IC das médias são pontuais. O número de registros não comprova a replicação independente.
+
+```{r, eval=FALSE}
+a <- mixed_table(m, "factorial", factors=c("A","B","C"),
+                 ddf="satterthwaite", language="pt")
+b <- mixed_table(g, "factorial", factors=c("A","B","C"),
+                 scale="response", test_scale="link")
+responses <- list(continuous=a, count=b)
+mixed_table(responses,"publication",layout="wide")
+mixed_table(responses,"publication",layout="long",format="excel",
+            file="results.xlsx")
+mixed_table(responses,"publication",format="word",file="results.docx",
+            columns=c("response","A","B","C","estimate","lower","upper",
+                      "letter_1","letter_2","letter_3"))
+```
+
+Os modelos `m` e `g` são os exemplos contínuo e de contagem da vinheta de contrastes fatoriais. O formato largo alinha células por chaves fatoriais, não por ordem de linhas. Cada resposta conserva seus próprios resultados e famílias de testes. Não há ajuste entre respostas. Células ausentes não recebem valores ou letras. As escalas podem diferir entre respostas e devem ser lidas separadamente. O atributo `source_tables` guarda as tabelas completas, inclusive os metadados e ledgers. A projeção por `columns` conserva `full_table`. Não se deve combinar tabelas incompletas de origem; use suas versões completas.
+
+Excel requer openxlsx e inclui resultados, notas, índice de respostas, tabelas de origem e registros de famílias, contrastes e inferência quando disponíveis. Valores numéricos não são arredondados pelo pacote; Excel tem limite de aproximadamente 15 algarismos significativos. Valores NA, NaN e infinitos ficam em branco com registro em CellStates para colunas numéricas. Word requer officer e flextable, com tabela editável e notas; use no máximo 12 colunas, selecionando uma apresentação concisa ou Excel para saídas largas. O arquivo não é sobrescrito sem `overwrite=TRUE`. Notas em HTML e LaTeX aparecem na legenda e exigem knitr 1.52 ou posterior para escapar caracteres especiais. A saída de apresentação não substitui o objeto R para auditoria. A renderização e a legibilidade ainda devem ser verificadas localmente.
+
+## English
+
+Factorial tables preserve audited EMMs, pointwise CIs and separate alphabets from `mixed_cld()`. Contrasts preserve the original hypotheses and adjustments. Publication tables combine complete named factorial tables by explicit factor keys. Response-specific families remain separate; there is no across-response adjustment. Missing cells remain missing. No new fit, test or letter assignment is performed. Display rounding never modifies numeric data. Excel exports numeric cells with a ledger for nonfinite numeric values and source tables; Word exports editable tables with notes, with a 12-column limit. Use `columns` to retain keys and select a readable presentation. HTML and LaTeX notes appear in escaped captions and require knitr 1.52 or later. All export and visual tests remain pending on local R.

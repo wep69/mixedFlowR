@@ -11,7 +11,12 @@ mixed_design_audit(
   whole = NULL,
   sub = NULL,
   subject = NULL,
-  time = NULL
+  time = NULL,
+  randomization = NULL,
+  repeat_axes = NULL,
+  axis_types = NULL,
+  measurement_id = NULL,
+  unit_strata = NULL
 )
 }
 \arguments{
@@ -28,6 +33,16 @@ mixed_design_audit(
 \item{subject}{Optional repeated-measures subject column name.}
 
 \item{time}{Optional time column name.}
+
+\item{randomization}{Named list mapping each between-unit treatment column to its experimental-unit ID columns (possibly composite). The user declares the randomization, not the package.}
+
+\item{repeat_axes}{Character vector of up to three measurement axes. These are not independent replicates.}
+
+\item{axis_types}{Optional named character vector for all repeat axes: time, space, ordered, or categorical.}
+
+\item{measurement_id}{Optional technical/subsample ID columns. Does not certify independence or resolve biological duplicates.}
+
+\item{unit_strata}{Optional named list of required random grouping strata, each a vector of ID columns. Report observed nesting/crossing and check fitted group partitions.}
 }
 \value{
 A \code{mixedflow_audit} object with variable roles, cell counts, balance diagnostics and warnings.
@@ -37,13 +52,37 @@ Examines factor support, balance, replication and the declared experimental hier
 The audit is descriptive and design-aware; it does not infer randomization that was not supplied by the user.
 }
 \examples{
-# Example 1: balanced split-plot
-d <- mixed_data("splitplot")
-mixed_design_audit(d, "yield", block="block", whole="variety", sub="nitrogen")
-# Example 2: repeated measurements
-z <- mixed_data("longitudinal")
-mixed_design_audit(z, "height", subject="subject", time="time")
-# Example 3: deliberately incomplete design
-d2 <- d[-1, ]
-mixed_design_audit(d2, "yield", block="block", whole="variety", sub="nitrogen")
+# Scenario 1: split-plot with declared randomization units per stratum
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+a1 <- mixed_design_audit(
+  d1, "yield", block = "block", whole = "variety", sub = "nitrogen",
+  randomization = list(variety = c("block", "variety"),
+                       nitrogen = c("block", "variety", "nitrogen")))
+a1$warnings
+# Scenario 2: repeated measures, treatment randomized to subjects
+library(mixedFlowR)
+d2 <- mixed_data("longitudinal")
+a2 <- mixed_design_audit(d2, "height", subject = "subject", time = "time",
+                         randomization = list(treatment = "subject"))
+a2$warnings
+# Scenario 3: leaf subsamples within plots; plots are the units
+library(mixedFlowR)
+set.seed(301)
+d3 <- data.frame(plot = factor(1:6), trt = factor(rep(c("a", "b"), each = 3)))
+d3 <- d3[rep(1:6, each = 4), ]
+d3$leaf <- rep(1:4, 6)
+d3$y <- 10 + 2 * (d3$trt == "b") + rnorm(nrow(d3), 0, 1)
+a3 <- mixed_design_audit(d3, "y", subject = "plot",
+                         randomization = list(trt = "plot"))
+a3$replication_by_treatment$trt$replication
+}
+\references{
+Hurlbert, S. H. (1984). Pseudoreplication and the design
+of ecological field experiments. \emph{Ecological Monographs},
+54(2), 187--211. \doi{10.2307/1942661}
+
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
 }

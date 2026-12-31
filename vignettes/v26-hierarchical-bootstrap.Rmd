@@ -1,0 +1,42 @@
+---
+title: "Bootstrap hierárquico de modelos mistos"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Bootstrap hierárquico de modelos mistos}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+O bootstrap paramétrico simula respostas e novos efeitos aleatórios sob o modelo ajustado e reajusta a mesma estrutura. Não sorteia linhas independentes. Isso preserva a dependência modelada, não comprova a randomização verdadeira. Declare as unidades experimentais e use `design_check="error"` para bloquear delineamento não declarado. Estratos não verificados e riscos conhecidos bloqueiam a rota auditada mesmo no modo de aviso. A perda de replicação real não é corrigida pelo bootstrap.
+
+```{r, eval=FALSE}
+d <- lme4::sleepstudy
+d$visit <- factor(d$Days)
+m <- mixed_fit(Reaction~visit+(1|Subject),d)
+b <- mixed_boot(m,"fixed",B=999,seed=42)
+mixed_table(b,"bootstrap",language="pt")
+b$ledger
+b$rates
+mixed_boot(m,"icc",shared_groups="Subject",B=999)
+mixed_boot(m,"emmeans",specs=~visit,B=999)
+mixed_boot(m,"contrast",specs=~visit,contrast_method="pairwise",B=999)
+```
+
+`variance` preserva o estimando histórico de desvios padrão. `covariance` extrai variâncias, desvios padrão, covariâncias e correlações, com identificadores distintos. VPC e ICC estão restritos a modelos gaussianos lmer sem pesos, com interceptos aleatórios independentes. O ICC é definido pelos grupos compartilhados por duas observações. A escala de resposta de EMMs é a inversa da transformação da média no link, não uma integração sobre efeitos aleatórios. Os contrastes de resposta são diferenças entre EMMs já transformadas, não razões. Probabilidades são médias binomiais condicionais no nível zero do efeito aleatório. ICs são pontuais, sem controle simultâneo. Predições são intervalos para a média, não para uma nova observação. Predições condicionais com novos efeitos aleatórios simulados não quantificam erro de predição de um efeito latente fixo.
+
+A tabela `ledger` identifica cada tentativa, erro, aviso, singularidade e convergência. Singularidades são mantidas quando convergentes; correlações indefinidas não recebem IC. Um IC exige pelo menos 20 valores finitos e a fração `min_valid` (padrão 0,95). Isso é um critério operacional, não garantia de cobertura. Use muitos mais valores para inferência e avalie sensibilidade com poucos blocos. A rota serial continua disponível; a versão 0.1.0.9042 acrescenta PSOCK experimental para lme4 instalado (ver vinheta de estabilidade e erro de predição). Wild e BCa continuam delegados ao confintROB >= 1.2 para coeficientes fixos, sem auditoria completa por réplica. glmmTMB tem refit experimental restrito a respostas numéricas gaussianas ou de contagem e dados originais completos. nlme, sommer e demais motores não têm adaptador paramétrico auditado nesta subfase.
+
+## English
+
+Parametric bootstrap simulates new responses and random effects under the fitted model and refits its structure without independently resampling rows. This retains modeled dependence, not evidence of true randomization. Unknown or missing strata with declared design risks stop the audited route. Use `design_check="error"` to require a declared design. Neither bootstrap nor covariance adjustment creates independent replication. `variance` retains the historical SD estimand; `covariance` returns explicitly keyed variance, SD, covariance and correlation. Constant VPC and pair ICC require unweighted Gaussian lmer random-intercept models. Response EMMs are back-transformed link means; response contrasts are differences of back-transformed EMMs. These are not random-effect-integrated means. Prediction intervals here concern fitted means, not future observations; conditional predictions do not give fixed latent-effect coverage.
+
+The ledger stores failed simulations, refits, extraction errors, warnings, messages, convergence and known singularity. Converged singular fits are retained. Intervals are pointwise and withheld if fewer than 20 finite draws or less than `min_valid` are available. These thresholds are operational and require local coverage checks. Serial computation and an installed lme4 PSOCK candidate route are available; legacy wild/BCa returns native confintROB output with no complete replicate ledger. Experimental glmmTMB refits require full original data and eligible numeric Gaussian/count response. Other engines are explicitly blocked, not simplified.
+
+## Documentação técnica
+
+- [lme4 simulate](https://lme4.github.io/lme4/reference/simulate.merMod.html) e [refit](https://lme4.github.io/lme4/reference/refit.html).
+- [glmmTMB bootstrap methods](https://glmmtmb.github.io/glmmTMB/reference/bootmer_methods.html).
+- [emmeans transformations](https://rvlenth.github.io/emmeans/articles/transformations.html) e [regrid](https://rvlenth.github.io/emmeans/reference/regrid.html).
+- [confintROB reference manual](https://cran.r-project.org/web/packages/confintROB/refman/confintROB.html).

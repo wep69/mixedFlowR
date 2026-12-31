@@ -6,63 +6,150 @@
 \usage{
 mixed_boot(
   object,
-  statistic = c("fixed", "variance"),
+  statistic = c("fixed", "variance", "covariance", "vpc", "icc", "emmeans", "contrast",
+    "probability", "blup", "letter_stability"),
   B = 999,
   method = c("parametric", "wild"),
-  interval = c("percentile", "BCa"),
+  interval = c("percentile", "BCa", "transformed", "t"),
   level = 0.95,
   cluster = NULL,
   seed = 123,
-  ...
+  ...,
+  specs = NULL,
+  by = NULL,
+  contrast_method = NULL,
+  emm_args = list(),
+  scale = c("link", "response"),
+  shared_groups = NULL,
+  min_valid = 0.95,
+  design_check = c("warn", "error"),
+  factors = NULL,
+  adjust = "tukey",
+  alpha = 0.05,
+  ddf = "auto",
+  test_scale = c("link", "response")
 )
 }
 \arguments{
-\item{object}{Fitted \code{lmer}/\code{rlmer} or wrapped fit.}
+\item{object}{Fitted supported mixed model or wrapped fit.}
 
-\item{statistic}{\code{fixed} or \code{variance}.}
+\item{statistic}{\code{fixed} (conditional coefficients), \code{variance} (legacy SDs),
+\code{covariance} (variance, SD, covariance and correlation), \code{vpc}, \code{icc},
+\code{emmeans}, \code{contrast}, \code{probability}, \code{blup} (prediction-error bootstrap) or
+\code{letter_stability} (pairwise rejection frequencies).}
 
 \item{B}{Number of bootstrap replicates.}
 
-\item{method}{\code{parametric} or \code{wild}.}
+\item{method}{\code{parametric}, or \code{wild} (native wild cluster bootstrap
+for fixed effects of a Gaussian LMM; requires \code{cluster}).}
 
-\item{interval}{\code{percentile} or \code{BCa}.}
+\item{interval}{\code{percentile} (default, unchanged), \code{transformed}
+(pivotal on log/logit/atanh scale for bounded estimands, identity
+declared otherwise), \code{t} (transformed percentile widened by
+qt/qnorm with df = smallest grouping levels - 1), or \code{BCa}
+(legacy confintROB route).}
 
 \item{level}{Confidence level.}
 
-\item{cluster}{Cluster variable name or vector for methods that require it.}
+\item{cluster}{Cluster variable name or vector; required for
+\code{method = "wild"}, where whole clusters share one weight (Webb
+six-point weights when fewer than 10 clusters, Rademacher
+otherwise).}
 
 \item{seed}{Reproducible seed.}
 
-\item{...}{Additional backend arguments.}
+\item{...}{Legacy confintROB arguments or audited \code{parallel='no'}, \code{ncpus=1},
+or \code{parallel='snow'}, \code{ncpus>=2} (installed lme4 route).}
+
+\item{specs, by}{Explicit EMM specifications and by variables.}
+
+\item{contrast_method}{Explicit emmeans contrast method or named coefficient list.}
+
+\item{emm_args}{Named reference-grid arguments; see vignette.}
+
+\item{scale}{Link or response scale. Response contrasts are differences of
+back-transformed EMMs, not back-transformed link contrasts.}
+
+\item{shared_groups}{Explicit random-intercept groups shared by a pair for ICC.}
+
+\item{min_valid}{Minimum valid fraction for percentile intervals (at least 20 draws).}
+
+\item{design_check}{Warn or error on absent design declaration; unresolved risks always stop.}
+
+\item{factors, adjust, alpha, ddf, test_scale}{Explicit factorial settings for letter stability.}
 }
 \value{
-A \code{mixedflow_boot} object containing native output and interval estimates.
+A \code{mixedflow_boot} object with estimates, draws, intervals and a per-replicate
+ledger for the audited parametric route; native output only for legacy confintROB.
+Audited objects also carry \code{ci_info} (transform kind, method actually
+used per estimand, boundary fallback and boundary proportion, Monte
+Carlo SE per endpoint), \code{group_levels}, \code{min_levels} and
+\code{few_blocks} (smallest grouping factor below 8 levels): with few
+blocks percentile intervals for variance/ICC undercover at nominal
+level, so the flag travels with the object into print, tidy/glance
+and tables instead of labelling the interval plain "95\%".
+Failed and singular replicates are counted in the ledger with the
+requested B as denominator, never discarded silently.
 }
 \description{
 Bootstrap inference for mixed models
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: fixed-effect parametric bootstrap
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot(m, "fixed", B = 20, seed = 1)
-  }
+# Example 1: fixed-effect parametric bootstrap (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(21)
+  d1 <- expand.grid(subject = factor(1:10), time = 0:3)
+  d1$y <- 5 + 0.4 * d1$time + rnorm(10, 0, 1)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.4)
+  m1 <- mixed_fit(y ~ time + (1 | subject), d1)
+  print(suppressWarnings(mixed_boot(m1, "fixed", B = 25, seed = 1)))
 }
-# Example 2: variance-component bootstrap
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot(m, "variance", B = 20, seed = 2)
-  }
+# Example 2: variance with few blocks, transformed interval + flag
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(22)
+  d2 <- expand.grid(block = factor(1:6), trt = factor(c("a", "b")))
+  d2$y <- 10 + 2 * (d2$trt == "b") + rnorm(6, 0, 1.5)[d2$block] +
+    rnorm(nrow(d2), 0, 0.5)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  b2 <- suppressWarnings(mixed_boot(m2, "variance", B = 49, seed = 2,
+                                    interval = "transformed"))
+  b2$few_blocks; b2$ci_info
 }
-# Example 3: BCa via confintROB
-\dontrun{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("confintROB", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot(m, "fixed", B = 999, interval = "BCa", cluster = "subject")
-  }
+# Example 3: wild cluster bootstrap for fixed effects (Webb weights)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(23)
+  d3 <- expand.grid(block = factor(1:8), trt = factor(c("a", "b")))
+  d3$y <- 10 + 2 * (d3$trt == "b") + rnorm(8, 0, 1)[d3$block] +
+    rnorm(nrow(d3), 0, 0.5)
+  m3 <- mixed_fit(y ~ trt + (1 | block), d3)
+  b3 <- suppressWarnings(mixed_boot(m3, "fixed", B = 49, seed = 3,
+                                    method = "wild", cluster = "block"))
+  b3$wild; b3$confint
 }
+}
+\references{
+Davison, A. C. and Hinkley, D. V. (1997). \emph{Bootstrap Methods and
+Their Application}. Cambridge University Press.
+
+Efron, B. and Tibshirani, R. J. (1993). \emph{An Introduction to the
+Bootstrap}. Chapman and Hall, New York.
+
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008).
+Bootstrap-based improvements for inference with clustered errors.
+\emph{Review of Economics and Statistics}, 90(3), 414--427.
+\doi{10.1162/rest.90.3.414}
+
+Webb, M. D. (2023). Reworking wild bootstrap based inference for
+clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839--858.
+\doi{10.1111/caje.12661}
+
+MacKinnon, J. G. and Webb, M. D. (2018). The wild bootstrap for
+few (treated) clusters. \emph{Econometrics Journal}, 21(2), 114--135.
+\doi{10.1111/ectj.12107}
 }

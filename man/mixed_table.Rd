@@ -7,57 +7,108 @@
 mixed_table(
   object,
   component = c("fixed", "random", "anova", "emmeans", "bootstrap", "diagnostics",
-    "comparison"),
-  format = c("data.frame", "markdown", "latex", "html", "flextable"),
+    "comparison", "factorial", "contrasts", "publication", "intervals", "met"),
+  format = c("data.frame", "markdown", "latex", "html", "flextable", "word", "excel"),
   digits = 3,
   caption = NULL,
-  ...
+  ...,
+  language = c("none", "pt", "en"),
+  notes = TRUE,
+  layout = c("long", "wide"),
+  columns = NULL,
+  file = NULL,
+  overwrite = FALSE,
+  style = c("plain", "journal")
 )
 }
 \arguments{
-\item{object}{Fitted model or mixedFlowR result.}
+\item{object}{Fitted model or mixedFlowR result. For publication, a named list of complete audited factorial tables.}
 
-\item{component}{Table component: fixed effects, random effects, ANOVA, EMMs, bootstrap, diagnostics, or comparison.}
+\item{component}{Table component: fixed effects, random effects, ANOVA, EMMs, bootstrap, diagnostics, comparison, factorial, contrasts, publication, or intervals.}
 
-\item{format}{Output format: \code{data.frame}, \code{markdown}, \code{latex}, \code{html}, or \code{flextable}.}
+\item{format}{Output format: \code{data.frame}, \code{markdown}, \code{latex}, \code{html}, \code{flextable}, \code{word}, or \code{excel}.}
 
 \item{digits}{Number of displayed digits for rendered tables.}
 
 \item{caption}{Optional table caption.}
 
-\item{...}{Arguments passed to the relevant extraction function.}
+\item{...}{For random effects, opt into standardized variance reporting with \code{ci}, \code{level}, \code{B}, \code{seed}, \code{proportions}, \code{shared_groups} and \code{design_check}. For fixed effects, opt into enhanced inference with \code{ddf}, \code{ci} (wald, profile, bootstrap), \code{level}, \code{scale} (link, response, both), \code{B}, \code{seed}, and \code{design_check}. Without arguments the legacy coefficient table is retained. For ANOVA, arguments to \code{\link[=mixed_anova]{mixed_anova()}}. For EMMs, arguments to \code{\link[=mixed_emmeans]{mixed_emmeans()}}. For factorial tables, arguments to \code{\link[=mixed_cld]{mixed_cld()}} with explicit factors. For contrasts, arguments to \code{\link[=mixed_contrasts]{mixed_contrasts()}} with explicit focal factor. For intervals, use \code{interval_component} and the forest arguments (including \code{ci}, \code{B}, \code{min_valid}).}
+
+\item{language}{Optional notes language (\code{pt}, \code{en}, or \code{none}). Defaults to Portuguese for new components and file exports, otherwise none.}
+
+\item{notes}{Attach interpretive notes; display in captions for markup, in flextable footers and in Excel Notes. HTML/LaTeX notes require knitr >= 1.52. Defaults to TRUE.}
+
+\item{layout}{Long or wide presentation for \code{component="publication"}; each response retains its own inference family.}
+
+\item{columns}{Optional ordered display-column names. Factorial keys must be retained. Excel includes the original source tables.}
+
+\item{file}{Output path for \code{format="word"} (.docx) or \code{format="excel"} (.xlsx).}
+
+\item{overwrite}{Explicit permission to overwrite an existing file. Defaults to FALSE.}
+
+\item{style}{Presentation style: \code{plain} (default, unchanged) or \code{journal} (booktabs rules and, in rendered formats, estimate and interval combined in one \code{Estimate [CI]} column; the data-frame output keeps the authoritative separate numeric columns and only records the style).}
 }
 \value{
-A data frame with class \code{mixedflow_table}, a \code{knitr_kable}, or a \code{flextable}, depending on \code{format}.
+A data frame with class \code{mixedflow_table}, a \code{knitr_kable}, a \code{flextable}, or invisibly the path of an exported file, depending on \code{format}.
 }
 \description{
 Create publication-oriented tables from mixed-model results
 }
 \details{
-The data-frame output remains the authoritative numerical object. Rendered formats are communication layers and do not change estimates or uncertainty.
+The data-frame output remains the authoritative numerical object.
+Rendered formats are communication layers and do not change estimates or
+uncertainty. Standardized random reports distinguish variance, SD,
+covariance and correlation by model component, name the estimand and
+scale of every row, and name the singularity boundary pattern. Constant
+VPC and pair ICC are restricted to Gaussian unweighted random-intercept
+lmer models and are adjusted (conditional on fixed effects), not
+null-model shares. Bootstrap support depends on estimand and motor;
+insufficient valid replicates withhold intervals.
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: fixed effects as a reusable data frame
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_table(m, "fixed")
-  }
+# Example 1: fixed effects as a reusable data frame (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(31)
+  d1 <- expand.grid(subject = factor(1:15), time = 0:4)
+  d1$y <- 5 + 0.5 * d1$time + rnorm(15, 0, 1)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.5)
+  m1 <- mixed_fit(y ~ time + (1 | subject), d1)
+  mixed_table(m1, "fixed")
 }
-# Example 2: variance components rendered for Markdown
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("knitr", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_table(m, "random", format = "markdown")
-  }
+# Example 2: named random estimands with proportions (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(32)
+  d2 <- expand.grid(block = factor(1:8), trt = factor(c("a", "b", "c")))
+  d2$y <- 10 + c(0, 2, 4)[d2$trt] + rnorm(8, 0, 1.5)[d2$block] +
+    rnorm(nrow(d2), 0, 1)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  mixed_table(m2, "random", proportions = TRUE, shared_groups = "block",
+              language = "en")
 }
-# Example 3: marginal means table
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_table(m, "emmeans", specs = ~treatment)
-  }
+# Example 3: marginal means table (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(33)
+  d3 <- expand.grid(block = factor(1:6), trt = factor(c("a", "b")))
+  d3$y <- 10 + 2 * (d3$trt == "b") + rnorm(6, 0, 1)[d3$block] +
+    rnorm(nrow(d3), 0, 1)
+  m3 <- mixed_fit(y ~ trt + (1 | block), d3)
+  mixed_table(m3, "emmeans", specs = ~trt, language = "en")
 }
+}
+\references{
+Nakagawa, S. and Schielzeth, H. (2013). A general and simple method for
+obtaining R2 from generalized linear mixed-effects models. \emph{Methods in
+Ecology and Evolution}, 4(2), 133--142.
+\doi{10.1111/j.2041-210X.2012.00261.x}
+
+Piepho, H.-P. and Moehring, J. (2007). Computing heritability and
+selection response from unbalanced plant breeding trials. \emph{Genetics},
+177(3), 1881--1888. \doi{10.1534/genetics.107.074229}
+
+Fear, S. (2005). \emph{Publication Quality Tables in LaTeX} (booktabs).
+Comprehensive TeX Archive Network.
 }

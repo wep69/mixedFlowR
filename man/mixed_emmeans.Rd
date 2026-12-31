@@ -19,34 +19,61 @@ An \code{emmGrid}.
 \description{
 Estimated marginal means for mixed models
 }
+\details{
+In a GLMM, response-scale marginal means at zero random effect are
+typical (median-unit) means, not population means: the population mean
+requires integrating over the random-effect distribution and is generally
+farther from the null on the response scale. The two coincide under an
+identity link or zero random-effect variance. Fixed-effect coefficients
+in a GLMM are likewise unit-specific (conditional), not
+population-averaged.
+}
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: variety means
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_emmeans(m, ~variety)
-  }
+# Example 1: Gaussian variety means (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(21)
+  d1 <- expand.grid(block = factor(1:6), variety = factor(c("v1", "v2", "v3")))
+  d1$y <- 10 + c(0, 2, 4)[d1$variety] + rnorm(6, 0, 1)[d1$block] +
+    rnorm(nrow(d1), 0, 1)
+  m1 <- mixed_fit(y ~ variety + (1 | block), d1)
+  mixed_emmeans(m1, ~variety)
 }
-# Example 2: variety at nitrogen levels
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_emmeans(m, ~variety | nitrogen, at = list(nitrogen = c(0, 150)))
-  }
+# Example 2: means at stated covariate values (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(22)
+  d2 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 75, 150))
+  d2$y <- 8 + 0.04 * d2$nitrogen + (d2$variety == "v2") * 1.5 +
+    rnorm(8, 0, 0.8)[d2$block] + rnorm(nrow(d2), 0, 1)
+  m2 <- mixed_fit(y ~ variety * nitrogen + (1 | block), d2)
+  mixed_emmeans(m2, ~variety | nitrogen, at = list(nitrogen = c(0, 150)))
 }
-# Example 3: response scale for GLMM
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      b <- mixed_data("binomial")
-      m <- mixed_glmm(cbind(diseased, healthy) ~ treatment + (1 | block), b, 
-          binomial())
-      mixed_emmeans(m, ~treatment, type = "response")
-  }
+# Example 3: GLMM typical (median-unit) means on response scale
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(23)
+  d3 <- expand.grid(block = factor(1:20), trt = factor(c("a", "b")))
+  d3$dead <- rbinom(nrow(d3), 20, plogis(-1 + (d3$trt == "b") +
+                                          rnorm(20, 0, 0.7)[d3$block]))
+  d3$alive <- 20 - d3$dead
+  m3 <- mixed_glmm(cbind(dead, alive) ~ trt + (1 | block), d3, binomial())
+  mixed_emmeans(m3, ~trt, type = "response")
 }
+}
+\references{
+Zeger, S. L., Liang, K.-Y. and Albert, P. S. (1988). Models for
+longitudinal data: a generalized estimating equation approach.
+\emph{Biometrics}, 44(4), 1049--1060. \doi{10.2307/2531734}
+
+Bolker, B. M. et al. (2009). Generalized linear mixed models: a practical
+guide for ecology and evolution. \emph{Trends in Ecology & Evolution}, 24(3),
+127--135. \doi{10.1016/j.tree.2008.10.008}
+
+Lenth, R. V. (2016). Least-squares means: the R package lsmeans.
+\emph{Journal of Statistical Software}, 69(1), 1--33.
 }

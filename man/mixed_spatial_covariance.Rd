@@ -12,7 +12,15 @@ mixed_spatial_covariance(
   y,
   structure = c("exp", "gau", "mat"),
   family = stats::gaussian(),
-  ...
+  ...,
+  group = NULL,
+  engine = c("glmmTMB", "nlme"),
+  random = NULL,
+  correlation_group = NULL,
+  coordinate_scale = c(1, 1),
+  angle = 0,
+  nugget = FALSE,
+  REML = NULL
 )
 }
 \arguments{
@@ -24,11 +32,27 @@ mixed_spatial_covariance(
 
 \item{x, y}{Numeric spatial coordinates.}
 
-\item{structure}{\code{exp}, \code{gau}, or \code{mat}.}
+\item{structure}{exp, gau or mat for glmmTMB; exp, gau, spher, lin or ratio for nlme.}
 
-\item{family}{\code{glmmTMB} family.}
+\item{family}{Response family; nlme requires Gaussian identity.}
 
-\item{...}{Additional arguments.}
+\item{...}{Additional mixed_fit arguments including design and design_action.}
+
+\item{group}{Explicit independent field or covariance-block ID; NULL assumes one field with a warning.}
+
+\item{engine}{Structured random component in glmmTMB or residual spatial correlation in nlme.}
+
+\item{random}{Explicit nlme random-effects specification; not used with glmmTMB.}
+
+\item{correlation_group}{Optional nested nlme correlation grouping, ending in group.}
+
+\item{coordinate_scale}{Positive fixed coordinate divisors, after rotation.}
+
+\item{angle}{Rotation in degrees, fixed by the analyst.}
+
+\item{nugget}{Estimate an nlme residual nugget; for glmmTMB specify dispersion explicitly instead.}
+
+\item{REML}{Likelihood choice; default FALSE for glmmTMB (legacy ML), TRUE for nlme.}
 }
 \value{
 A \code{mixedflow_fit}.
@@ -37,23 +61,56 @@ A \code{mixedflow_fit}.
 Fit a spatial covariance mixed model
 }
 \examples{
-s<-mixed_data("spatial")
-# A 6 x 6 corner of the trial keeps these examples fast; the complete
-# 12 x 18 field is analysed in the spatial field-trial vignette.
-s<-s[s$row<=6 & s$col<=6,]
-# Example 1: exponential spatial covariance
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatial_covariance(s, 
-      "yield", "genotype+block", "col", "row", "exp")
+# Example 1: exponential structured-random covariance (own field data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(711)
+  d1 <- expand.grid(row = 1:5, col = 1:5)
+  d1$genotype <- factor(rep(c("g1", "g2", "g3"), length.out = nrow(d1)))
+  d1$field <- factor(1)
+  d1$yield <- 20 + c(0, 2, 4)[d1$genotype] + 0.4 * sin(d1$row) +
+    0.3 * d1$col + rnorm(nrow(d1), 0, 0.7)
+  mixed_spatial_covariance(d1, "yield", "genotype", "col", "row",
+                           structure = "exp", group = "field")
 }
-# Example 2: Gaussian spatial covariance
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatial_covariance(s, 
-      "yield", "genotype", "col", "row", "gau")
+# Example 2: Gaussian residual spatial correlation, nlme (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(152)
+  d2 <- expand.grid(row = 1:6, col = 1:6)
+  d2$genotype <- factor(rep(c("g1", "g2", "g3"), length.out = nrow(d2)))
+  d2$block <- factor(rep(1:3, each = 12))
+  d2$field <- factor(1)
+  d2$yield <- 20 + c(0, 2, 4)[d2$genotype] + rnorm(nrow(d2), 0, 1)
+  mixed_spatial_covariance(d2, "yield", "genotype + block", "col", "row",
+                           structure = "gau", engine = "nlme",
+                           random = ~1 | field, group = "field")
 }
-# Example 3: Matern spatial covariance
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_spatial_covariance(s, 
-      "yield", "genotype+block", "col", "row", "mat")
+# Example 3: spherical residual correlation with nugget, nlme (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(153)
+  d3 <- expand.grid(row = 1:6, col = 1:6)
+  d3$genotype <- factor(rep(c("g1", "g2", "g3"), length.out = nrow(d3)))
+  d3$block <- factor(rep(1:3, each = 12))
+  d3$field <- factor(1)
+  d3$yield <- 20 + c(0, 2, 4)[d3$genotype] + rnorm(nrow(d3), 0, 1)
+  mixed_spatial_covariance(d3, "yield", "genotype + block", "col", "row",
+                           structure = "spher", engine = "nlme",
+                           random = ~1 | field, group = "field",
+                           nugget = TRUE)
 }
+}
+\references{
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
+
+Cressie, N. A. C. (1993). \emph{Statistics for Spatial Data}, revised
+edition. Wiley, New York.
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

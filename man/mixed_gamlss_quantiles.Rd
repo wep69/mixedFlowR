@@ -18,29 +18,52 @@ Long data frame with fitted quantiles for observed rows.
 Obtain fitted conditional quantiles from a GAMLSS model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: quartiles
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE) && requireNamespace("gamlss.dist", 
-      quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_quantiles(m, c(0.25, 0.5, 0.75))
-  }
+# Example 1: fitted quartiles under a Gaussian (NO) model
+library(mixedFlowR)
+set.seed(110)
+d1 <- expand.grid(subject = factor(1:40), time = 0:4)
+d1$trt <- factor(ifelse(as.integer(d1$subject) <= 20, "a", "b"))
+d1$height <- 20 + 1.2 * d1$time + 2 * (d1$trt == "b") +
+  rnorm(40, 0, 2)[d1$subject] + rnorm(nrow(d1), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE) &&
+    requireNamespace("gamlss.dist", quietly = TRUE)) {
+  m1 <- mixed_gamlss(height ~ trt * time, d1, family = "NO",
+                     random = "subject")
+  head(mixed_gamlss_quantiles(m1, c(0.25, 0.5, 0.75)))
 }
-# Example 2: median
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE) && requireNamespace("gamlss.dist", 
-      quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_quantiles(m, 0.5)
-  }
+# Example 2: asymmetric central interval under a gamma (GA) model
+library(mixedFlowR)
+set.seed(111)
+d2 <- expand.grid(block = factor(1:24), trt = factor(c("a", "b", "c")))
+mu2 <- exp(2 + c(0, 0.3, 0.6)[d2$trt] + rnorm(24, 0, 0.2)[d2$block])
+d2$yield <- rgamma(nrow(d2), shape = 16, scale = mu2 / 16)
+if (requireNamespace("gamlss", quietly = TRUE) &&
+    requireNamespace("gamlss.dist", quietly = TRUE)) {
+  m2 <- mixed_gamlss(yield ~ trt, d2, family = "GA", random = "block")
+  head(mixed_gamlss_quantiles(m2, c(0.025, 0.5, 0.975)), 9)
 }
-# Example 3: central 95 percent limits
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE) && requireNamespace("gamlss.dist", 
-      quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, sigma.formula = ~treatment, random = "subject")
-      mixed_gamlss_quantiles(m, c(0.025, 0.975))
-  }
+# Example 3: tail quantiles when sigma is modelled by treatment
+library(mixedFlowR)
+set.seed(112)
+d3 <- expand.grid(subject = factor(1:40), time = 0:4)
+d3$trt <- factor(ifelse(as.integer(d3$subject) <= 20, "a", "b"))
+d3$height <- 20 + d3$time + rnorm(40, 0, 1.5)[d3$subject] +
+  rnorm(nrow(d3), 0, ifelse(d3$trt == "b", 2.5, 0.7))
+if (requireNamespace("gamlss", quietly = TRUE) &&
+    requireNamespace("gamlss.dist", quietly = TRUE)) {
+  m3 <- mixed_gamlss(height ~ time, d3, family = "NO",
+                     sigma.formula = ~trt, random = "subject")
+  q3 <- mixed_gamlss_quantiles(m3, c(0.05, 0.95))
+  tapply(q3$quantile, q3$prob, range)
 }
+}
+\references{
+Rigby, R. A. and Stasinopoulos, D. M. (2005). Generalized additive
+models for location, scale and shape. \emph{Journal of the Royal
+Statistical Society: Series C (Applied Statistics)}, 54(3),
+507--554. \doi{10.1111/j.1467-9876.2005.00510.x}
+
+Stasinopoulos, D. M. and Rigby, R. A. (2007). Generalized additive
+models for location scale and shape (GAMLSS) in R. \emph{Journal of
+Statistical Software}, 23(7), 1--46. \doi{10.18637/jss.v023.i07}
 }

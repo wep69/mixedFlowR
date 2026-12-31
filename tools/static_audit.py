@@ -62,7 +62,9 @@ def check(name, ok, detail=''):
     checks.append({'check':name,'ok':bool(ok),'detail':detail})
 
 exports=exported_blocks(); names=set(exports)
-check('77 public functions detected',len(names)==77,f'{len(names)} detected')
+baseline=set((pkg/'audit/api_baseline_9042.txt').read_text(encoding='utf-8').splitlines())
+additions={'mixed_batch','mixed_batch_table','mixed_batch_plot'}
+check('77 original and 3 new public functions detected',len(baseline)==77 and names==baseline|additions,f'{len(names)} detected; original={len(baseline & names)}')
 check('three roxygen examples per public function',all(v['examples']>=3 for v in exports.values()),', '.join(k for k,v in exports.items() if v['examples']<3) or 'all >= 3')
 
 ns_text=(pkg/'NAMESPACE').read_text(encoding='utf-8')
@@ -130,15 +132,15 @@ missing=[x for x in required if not (pkg/x).exists()]
 check('release-support files present',not missing,', '.join(missing) or 'all present')
 
 desc=(pkg/'DESCRIPTION').read_text(encoding='utf-8')
-check('author/maintainer metadata', all(x in desc for x in ['Walter','0000-0003-1085-0191','walterufpb@yahoo.com.br','Magali','0009-0009-5419-959X']),'required author metadata found')
-check('roxygen2 target declared','roxygen2 (>= 8.1.0)' in desc and 'RoxygenNote: 8.1.0' in desc,'roxygen2 8.1.0')
+check('author/maintainer metadata', all(x in desc for x in ['Walter','0000-0003-1085-0191','wep@cca.ufpb.br','Magali','0009-0009-5419-959X']),'required author metadata found')
+check('roxygen2 target declared','roxygen2 (>= 8.1.0)' in desc and ('RoxygenNote: 8.1.0' in desc or 'Config/roxygen2/version: 8.1.0' in desc),'roxygen2 8.1.0')
 
 r=shutil.which('R'); rs=shutil.which('Rscript')
 runtime_available=bool(r or rs)
 check('R runtime available in build environment',runtime_available,f'R={r}; Rscript={rs}')
 
 result={
-    'package':'mixedFlowR','version':'0.1.0.9000','audit_type':'static_source_audit',
+    'package':'mixedFlowR','version':re.search(r'^Version:\s*(.+)$',desc,re.M).group(1),'audit_type':'static_source_audit',
     'runtime_R_validation_performed':False,
     'runtime_R_available':runtime_available,
     'public_functions':len(names),'primary_blocks':len(blocks),
@@ -161,7 +163,5 @@ else:
     lines += ['Runtime R validation: **PENDING**. The construction environment does not provide R/Rscript; run `tools/validate_local.R` on the target R installation before release.']
 (pkg/'STATIC_VALIDATION.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
-state={'package':'mixedFlowR','version':'0.1.0.9000','blocks_implemented':70,'public_functions':77,'static_source_gate':'pass' if result['static_pass'] else 'fail','runtime_R_validation':'pending','reason':'awaiting recorded tools/validate_local.R run' if runtime_available else 'R/Rscript unavailable in construction environment','local_validation':'LOCAL_VALIDATION_WINDOWS.md'}
-(pkg/'inst/metadata/build_state.json').write_text(json.dumps(state,indent=2)+'\n',encoding='utf-8')
 print(json.dumps(result,indent=2,ensure_ascii=False))
 sys.exit(0 if result['static_pass'] else 2)

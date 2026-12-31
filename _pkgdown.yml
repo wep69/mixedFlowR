@@ -5,14 +5,14 @@ template:
 # Navegacao das vinhetas conforme mixedFlowR_VIGNETTES_BLOCK_ORGANIZATION_UPDATED.md:
 # Start Here (visao geral) primeiro, depois os cinco blocos progressivos.
 articles:
-  - title: "Start Here: complete workflow overview"
+  - title: "Start Here - complete workflow overview"
     desc: >
       The orientation map of the package: the full analytical flow, how the modules
       connect, and where each step is executed.
     contents:
       - v00-start-here-overview
 
-  - title: "Block 1: foundations and core mixed models"
+  - title: "Block 1 - foundations and core mixed models"
     desc: >
       The package, experimental-unit logic, legacy split-plot analysis, random
       effects, shrinkage, and the transition from LMM to GLMM.
@@ -22,7 +22,7 @@ articles:
       - v03-random-effects-and-shrinkage
       - v04-glmm-distributions
 
-  - title: "Block 2: dependence, quantitative effects, diagnostics and robustness"
+  - title: "Block 2 - dependence, quantitative effects, diagnostics and robustness"
     desc: >
       Residual covariance and heteroscedasticity, qualitative versus quantitative
       factors, diagnostics, model comparison, influence, and robust sensitivity.
@@ -31,8 +31,9 @@ articles:
       - v10-qualitative-quantitative
       - v14-diagnostics-comparison
       - v06-robust-sensitivity
+      - v21-multidimensional-covariance
 
-  - title: "Block 3: advanced inference and distributional modelling"
+  - title: "Block 3 - advanced inference and distributional modelling"
     desc: >
       Bootstrap inference, mixed GAMLSS, Bayesian multilevel models, nonlinear
       mixed models, growth curves, dose response, and random regression.
@@ -41,8 +42,11 @@ articles:
       - v08-gamlss-mixed
       - v09-bayesian-multilevel
       - v11-nonlinear-random-regression
+      - v22-factorial-contrast-families
+      - v26-hierarchical-bootstrap
+      - v27-bootstrap-stability
 
-  - title: "Block 4: spatial, MET, publication and teaching"
+  - title: "Block 4 - spatial, MET, publication and teaching"
     desc: >
       Spatial field trials, multi-environment trials and GxE, publication-ready
       tables and figures, and guided teaching workflows.
@@ -51,8 +55,11 @@ articles:
       - v13-met-gxe
       - v15-publication-output
       - v16-teaching-tour
+      - v23-factorial-figures-fdr
+      - v24-forest-plots
+      - v25-publication-tables
 
-  - title: "Block 5: state of the art, validation and complete workflows"
+  - title: "Block 5 - state of the art, validation and complete workflows"
     desc: >
       The package within the mixed-model ecosystem, validation and reproducibility,
       the integrated agronomic workflow, and the API-wide example catalogue.
@@ -61,8 +68,12 @@ articles:
       - v18-validation-reproducibility
       - v19-complete-agronomic-workflow
       - v20-api-example-catalog
+      - v28-multiple-responses
+      - v29-audited-release-guide
 
 reference:
+  - title: "Multiple responses"
+    contents: [mixed_batch, mixed_batch_table, mixed_batch_plot]
   - title: "Design before modelling"
     contents: [mixed_design_audit, mixed_hierarchy, mixed_balance, mixed_pseudorep]
   - title: "Legacy experimental strata"
@@ -96,4 +107,4 @@ reference:
     contents: [mixed_diagnose, mixed_influence, mixed_compare, mixed_table, mixed_plot,
                mixed_report]
   - title: "Package map and teaching"
-    contents: [mixed_capabilities, mixed_blocks, mixed_tour, mixed_data]
+    contents: [mixedFlowR-package, mixed_capabilities, mixed_blocks, mixed_tour, mixed_data]

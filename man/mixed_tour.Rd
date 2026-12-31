@@ -22,10 +22,27 @@ A \code{mixedflow_tour} object containing a teaching sequence and optional analy
 Interactive teaching tour of mixed-model concepts
 }
 \examples{
-# Example 1: split-plot tour
-mixed_tour("splitplot")
-# Example 2: partial-pooling tour
-mixed_tour("random_effects")
-# Example 3: covariance tour
-mixed_tour("covariance")
+# Example 1: split-plot tour with a fitted legacy artifact
+library(mixedFlowR)
+set.seed(71)
+t1 <- mixed_tour("splitplot", run = TRUE)
+t1$steps; class(t1$artifact)
+# Example 2: partial-pooling (random effects) teaching sequence
+library(mixedFlowR)
+set.seed(72)
+t2 <- mixed_tour("random_effects")
+t2$steps
+# Example 3: multi-environment trial (MET) teaching sequence
+library(mixedFlowR)
+set.seed(73)
+t3 <- mixed_tour("met")
+t3$steps
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

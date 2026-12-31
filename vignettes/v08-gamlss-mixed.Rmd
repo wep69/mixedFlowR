@@ -1,5 +1,5 @@
 ---
-title: "Mixed GAMLSS: Modeling Location, Scale, and Shape"
+title: "Mixed GAMLSS - Modeling Location, Scale, and Shape"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
@@ -8,7 +8,7 @@ output:
 bibliography: references.bib
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{Mixed GAMLSS: Modeling Location, Scale, and Shape}
+  %\VignetteIndexEntry{Mixed GAMLSS - Modeling Location, Scale, and Shape}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

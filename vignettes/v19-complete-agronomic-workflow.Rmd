@@ -1,5 +1,5 @@
 ---
-title: "Complete Agronomic Workflow: Split-Plot Nitrogen Response"
+title: "Complete Agronomic Workflow - Split-Plot Nitrogen Response"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
@@ -8,7 +8,7 @@ output:
 bibliography: references.bib
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{Complete Agronomic Workflow: Split-Plot Nitrogen Response}
+  %\VignetteIndexEntry{Complete Agronomic Workflow - Split-Plot Nitrogen Response}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---

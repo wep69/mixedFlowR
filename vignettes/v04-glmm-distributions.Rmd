@@ -1,5 +1,5 @@
 ---
-title: "GLMM Distributions: Counts, Incidence, Proportions, and Zero Inflation"
+title: "GLMM Distributions - Counts, Incidence, Proportions, and Zero Inflation"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
@@ -8,7 +8,7 @@ output:
 bibliography: references.bib
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{GLMM Distributions: Counts, Incidence, Proportions, and Zero Inflation}
+  %\VignetteIndexEntry{GLMM Distributions - Counts, Incidence, Proportions, and Zero Inflation}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -227,9 +227,9 @@ if (requireNamespace("glmmTMB", quietly = TRUE)) {
 
 # 8. Compare count candidates
 
-Information criteria can summarize relative penalized likelihood.
+Information criteria can summarize relative penalized likelihood. The following comparison is intentionally not evaluated: the current conservative gate blocks different families or engines until likelihood constants and approximation conventions are verified.
 
-```{r count-compare}
+```{r count-compare, eval=FALSE}
 if (exists("pois") && exists("nb1") && exists("nb2")) {
   mixed_compare(
     Poisson = pois,
@@ -427,3 +427,18 @@ The next stage begins with `05-residual-covariance.Rmd`, where we separate group
 # References
 
 `lme4` provides a foundational implementation of linear and generalized linear mixed models [@bates2015]. `glmmTMB` extends this framework with flexible families, zero-inflation, and related model components [@brooks2017].
+
+# 19. Declared parts: conditional, zero-inflation, dispersion
+
+A `glmmTMB` fit can have three submodels. Conditional coefficients
+describe only the conditional component; under zero inflation they do
+not describe the structural-zero probability, and under modelled
+dispersion there is no single residual sigma. mixedFlowR records the
+parts in `$parts`, carries a `part` column in `tidy()`/`mixed_table()`
+fixed and random tables, and reports family/link, zero-inflation,
+modelled dispersion and latent-variance support in `glance()`.
+Latent-scale variance shares are defined for Gaussian identity,
+binomial logit/probit/cloglog and log-link count/Gamma families;
+other families (beta, tweedie, truncated, ordered beta, ...) are
+partial support: variances are reported as fitted and no
+distribution-specific latent variance is invented for ICC/R2 shares.

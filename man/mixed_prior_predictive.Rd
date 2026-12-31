@@ -37,14 +37,54 @@ A \code{mixedflow_fit} whose posterior draws are generated from the prior only.
 Run prior predictive simulation
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: prior-only Gaussian model
-\dontrun{mixed_prior_predictive(height~time+(1|subject),d,chains=2,iter=500)}
-# Example 2: treatment model
-\dontrun{mixed_prior_predictive(height~treatment*time+(1|subject),d,chains=2,iter=500)}
-# Example 3: update an existing brms fit
-\dontrun{
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_prior_predictive(m, chains = 2, iter = 500)
+# Example 1: a fitted frequentist model is rejected before any brms check
+library(mixedFlowR)
+set.seed(82)
+d1 <- expand.grid(subject = factor(1:20), time = 0:4)
+d1$height <- 20 + 1.5 * d1$time + rnorm(20, 0, 2)[d1$subject] +
+  rnorm(nrow(d1), 0, 1)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  m1 <- mixed_fit(height ~ time + (1 | subject), d1)
+  tryCatch(mixed_prior_predictive(m1),
+           error = function(e) conditionMessage(e))
 }
+# Example 2: prior-only sampling, Gaussian growth, declared priors
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(83)
+d2 <- expand.grid(subject = factor(1:24), time = 0:4)
+d2$height <- 20 + 1.5 * d2$time + rnorm(24, 0, 2)[d2$subject] +
+  rnorm(nrow(d2), 0, 1)
+\dontrun{
+  mixed_prior_predictive(
+    height ~ time + (1 | subject), d2,
+    prior = c(brms::prior(normal(20, 10), class = "Intercept"),
+              brms::prior(normal(0, 3), class = "b"),
+              brms::prior(exponential(1), class = "sd")),
+    chains = 2, iter = 500, seed = 83)
+}
+# Example 3: prior-only sampling for a binomial incidence model
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(84)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+d3$total <- 40L
+d3$diseased <- rbinom(nrow(d3), d3$total,
+                      plogis(-1 + 0.8 * (d3$trt == "b") +
+                             rnorm(16, 0, 0.5)[d3$block]))
+\dontrun{
+  mixed_prior_predictive(diseased | trials(total) ~ trt + (1 | block),
+                         d3, family = binomial(), chains = 2,
+                         iter = 500, seed = 84)
+}
+}
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
+
+Gabry, J., Simpson, D., Vehtari, A., Betancourt, M. and Gelman, A.
+(2019). Visualization in Bayesian workflow. \emph{Journal of the Royal
+Statistical Society: Series A}, 182(2), 389--402.
+\doi{10.1111/rssa.12378}
 }

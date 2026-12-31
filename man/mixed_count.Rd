@@ -29,21 +29,55 @@ A \code{mixedflow_fit}.
 \description{
 Fit a count mixed model
 }
+\details{
+Negative-binomial variants are \code{glmmTMB} families; asking
+for them with \code{engine = "lme4"} is a clear error, never a silent
+Poisson substitution. Overdispersion relative to Poisson is a
+modelling choice to declare, not a significance test.
+}
 \examples{
-c<-mixed_data("counts")
-# Example 1: Poisson
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_count(count ~ treatment * 
-      time + (1 | plot), c, "poisson", "lme4")
+# Example 1: Poisson counts over time, treatment by time (lme4)
+library(mixedFlowR)
+set.seed(67)
+d1 <- expand.grid(plot = factor(1:20), time = 0:3,
+                  trt = factor(c("a", "b")))
+d1$count <- rpois(nrow(d1), exp(0.8 + 0.3 * d1$time +
+                                0.5 * (d1$trt == "b") +
+                                rnorm(20, 0, 0.4)[d1$plot]))
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_count(count ~ trt * time + (1 | plot), d1, "poisson", "lme4")
 }
-# Example 2: negative-binomial 2
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_count(count ~ treatment * 
-      time + (1 | plot), c, "nbinom2")
+# Example 2: negative-binomial 2 (quadratic variance) via glmmTMB
+library(mixedFlowR)
+set.seed(68)
+d2 <- expand.grid(plot = factor(1:24), trt = factor(c("a", "b", "c")))
+d2$count <- rnbinom(nrow(d2), mu = exp(1.1 + c(0, 0.4, 0.8)[d2$trt] +
+                                       rnorm(24, 0, 0.3)[d2$plot]),
+                    size = 1.5)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_count(count ~ trt + (1 | plot), d2, "nbinom2")
 }
-# Example 3: negative-binomial 1
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_count(count ~ treatment + 
-      (1 | plot), c, "nbinom1")
+# Example 3: negative-binomial 1 with dispersion modelled by treatment
+library(mixedFlowR)
+set.seed(69)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+d3$count <- rnbinom(nrow(d3), mu = exp(1 + 0.6 * (d3$trt == "b") +
+                                       rnorm(16, 0, 0.4)[d3$block]),
+                    size = 3)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f3 <- mixed_count(count ~ trt + (1 | block), d3, "nbinom1",
+                    dispformula = ~trt)
+  f3$parts$dispersion_modelled
 }
+}
+\references{
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

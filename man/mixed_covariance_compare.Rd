@@ -15,24 +15,53 @@ A data frame of likelihood-based descriptors, without automatically declaring a 
 \description{
 Compare candidate covariance structures
 }
+\details{
+Requires identical fixed design matrices and comparable analysis samples and likelihoods. The function does not test variance components.
+}
 \examples{
-# Example 1: empty comparison is valid metadata
-mixed_covariance_compare()
-# Example 2: compare two stored candidates
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      m1 <- mixed_ar1(d, "height", "time", "time", "subject")
-      m2 <- mixed_car1(d, "height", "time", "time", "subject")
-      mixed_covariance_compare(m1, m2)
-  }
+# Example 1: AR(1) versus continuous-time AR(1) residuals (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(141)
+  d1 <- expand.grid(subject = factor(1:24), time = 0:4)
+  d1$y <- 10 + 0.5 * d1$time + rnorm(24, 0, 0.8)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.7)
+  a1 <- mixed_ar1(d1, "y", "time", "time", "subject")
+  b1 <- mixed_car1(d1, "y", "time", "time", "subject")
+  mixed_covariance_compare(AR1 = a1, CAR1 = b1)
 }
-# Example 3: named candidates
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      a <- mixed_ar1(d, "height", "time", "time", "subject")
-      mixed_covariance_compare(AR1 = a)
-  }
+# Example 2: exponential versus Gaussian spatial residuals (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(142)
+  d2 <- expand.grid(row = 1:6, col = 1:6)
+  d2$genotype <- factor(rep(c("g1", "g2", "g3"), length.out = nrow(d2)))
+  d2$block <- factor(rep(1:3, each = 12))
+  d2$field <- factor(1)
+  d2$yield <- 20 + c(0, 2, 4)[d2$genotype] + rnorm(nrow(d2), 0, 1)
+  e2 <- mixed_spatial_covariance(d2, "yield", "genotype + block",
+          "col", "row", structure = "exp", engine = "nlme",
+          random = ~1 | field, group = "field")
+  g2 <- mixed_spatial_covariance(d2, "yield", "genotype + block",
+          "col", "row", structure = "gau", engine = "nlme",
+          random = ~1 | field, group = "field")
+  mixed_covariance_compare(Exponential = e2, Gaussian = g2)
 }
+# Example 3: a single named candidate is reported, not selected (own data)
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  set.seed(143)
+  d3 <- expand.grid(subject = factor(1:24), time = 0:4)
+  d3$y <- 10 + 0.5 * d3$time + rnorm(24, 0, 0.8)[d3$subject] +
+    rnorm(nrow(d3), 0, 0.7)
+  a3 <- mixed_ar1(d3, "y", "time", "time", "subject")
+  mixed_covariance_compare(AR1 = a3)
+}
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Burnham, K. P. and Anderson, D. R. (2002). \emph{Model Selection and
+Multimodel Inference}, 2nd edition. Springer, New York.
 }

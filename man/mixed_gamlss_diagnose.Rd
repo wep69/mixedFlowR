@@ -16,26 +16,50 @@ Residual summary and publication-ready residual plot.
 Diagnose a GAMLSS fit
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: default diagnostic
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_diagnose(m)
-  }
+# Example 1: normalized quantile residual summary, Gaussian (NO)
+library(mixedFlowR)
+set.seed(113)
+d1 <- expand.grid(subject = factor(1:40), time = 0:4)
+d1$trt <- factor(ifelse(as.integer(d1$subject) <= 20, "a", "b"))
+d1$height <- 20 + 1.2 * d1$time + 2 * (d1$trt == "b") +
+  rnorm(40, 0, 2)[d1$subject] + rnorm(nrow(d1), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m1 <- mixed_gamlss(height ~ trt * time, d1, family = "NO",
+                     random = "subject")
+  mixed_gamlss_diagnose(m1)$summary
 }
-# Example 2: scale model
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, sigma.formula = ~treatment, random = "subject")
-      mixed_gamlss_diagnose(m)
-  }
+# Example 2: residual table under a treatment-dependent scale model
+library(mixedFlowR)
+set.seed(114)
+d2 <- expand.grid(subject = factor(1:40), time = 0:4)
+d2$trt <- factor(ifelse(as.integer(d2$subject) <= 20, "a", "b"))
+d2$height <- 20 + d2$time + rnorm(40, 0, 1.5)[d2$subject] +
+  rnorm(nrow(d2), 0, ifelse(d2$trt == "b", 2.5, 0.7))
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m2 <- mixed_gamlss(height ~ time, d2, family = "NO",
+                     sigma.formula = ~trt, random = "subject")
+  head(mixed_gamlss_diagnose(m2)$data)
 }
-# Example 3: inspect residual table
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ treatment * time, d, random = "subject")
-      mixed_gamlss_diagnose(m)$data
-  }
+# Example 3: gamma (GA) yield model; diagnostic parts returned
+library(mixedFlowR)
+set.seed(115)
+d3 <- expand.grid(block = factor(1:24), trt = factor(c("a", "b", "c")))
+mu3 <- exp(2 + c(0, 0.3, 0.6)[d3$trt] + rnorm(24, 0, 0.2)[d3$block])
+d3$yield <- rgamma(nrow(d3), shape = 16, scale = mu3 / 16)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m3 <- mixed_gamlss(yield ~ trt, d3, family = "GA", random = "block")
+  dg3 <- mixed_gamlss_diagnose(m3)
+  names(dg3)
+  dg3$summary
 }
+}
+\references{
+Rigby, R. A. and Stasinopoulos, D. M. (2005). Generalized additive
+models for location, scale and shape. \emph{Journal of the Royal
+Statistical Society: Series C (Applied Statistics)}, 54(3),
+507--554. \doi{10.1111/j.1467-9876.2005.00510.x}
+
+Dunn, P. K. and Smyth, G. K. (1996). Randomized quantile
+residuals. \emph{Journal of Computational and Graphical Statistics},
+5(3), 236--244. \doi{10.1080/10618600.1996.10474708}
 }

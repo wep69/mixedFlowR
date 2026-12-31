@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0.9030",
+  "R_files_lexically_checked": 69,
+  "lexical_failures": [],
+  "baseline_manifest_verified": 251,
+  "namespace_byte_identical_to_9027": true,
+  "new_test_blocks": 5,
+  "runtime": "deferred_local"
+}

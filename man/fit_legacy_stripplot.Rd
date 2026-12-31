@@ -18,11 +18,37 @@ An \code{aovlist} object with separate block-by-strip error strata.
 Fit a classical strip-plot ANOVA
 }
 \examples{
-d <- mixed_data("splitplot"); d$A <- factor(d$variety); d$B <- factor(d$nitrogen)
-# Example 1: strip factors A and B
-fit_legacy_stripplot(d,"yield","block","A","B")
-# Example 2: subset of nitrogen levels
-fit_legacy_stripplot(subset(d,nitrogen<=100),"yield","block","A","B")
-# Example 3: centered response
-d$yc<-d$yield-mean(d$yield); fit_legacy_stripplot(d,"yc","block","A","B")
+# Scenario 1: simulated strip-plot, 5 blocks x 3 strips x 2 strips
+library(mixedFlowR)
+set.seed(141)
+d1 <- expand.grid(block = factor(1:5), strip_a = factor(c("a1", "a2", "a3")),
+                  strip_b = factor(c("b1", "b2")))
+d1$y <- 10 + c(0, 1, 3)[d1$strip_a] + 2 * (d1$strip_b == "b2") +
+  rnorm(nrow(d1), 0, 1)
+fit_legacy_stripplot(d1, "y", "block", "strip_a", "strip_b")
+# Scenario 2: tillage strips crossed with fertilizer strips, 4 blocks
+library(mixedFlowR)
+set.seed(142)
+d2 <- expand.grid(block = factor(1:4),
+                  tillage = factor(c("conv", "no-till")),
+                  fertilizer = factor(c("F0", "F1", "F2", "F3")))
+d2$yield <- 45 + 3 * (d2$tillage == "no-till") +
+  c(0, 4, 7, 8)[d2$fertilizer] + rnorm(nrow(d2), 0, 2)
+fit_legacy_stripplot(d2, "yield", "block", "tillage", "fertilizer")
+# Scenario 3: strong strip interaction, six blocks
+library(mixedFlowR)
+set.seed(143)
+d3 <- expand.grid(block = factor(1:6), sowing = factor(c("early", "late")),
+                  variety = factor(c("V1", "V2", "V3")))
+d3$yield <- 50 + 4 * (d3$sowing == "late") * (d3$variety == "V3") +
+  c(0, 2, 5)[d3$variety] + rnorm(nrow(d3), 0, 1.5)
+fit_legacy_stripplot(d3, "yield", "block", "sowing", "variety")
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
 }

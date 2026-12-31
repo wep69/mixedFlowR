@@ -4,7 +4,19 @@
 \alias{mixed_met}
 \title{Fit a multi-environment mixed model with sommer}
 \usage{
-mixed_met(fixed, random, data, rcov = ~units, solver = c("mmes", "mmer"), ...)
+mixed_met(
+  fixed,
+  random,
+  data,
+  rcov = ~units,
+  solver = c("mmes", "mmer"),
+  ...,
+  response = NULL,
+  genotype = NULL,
+  environment = NULL,
+  audit = TRUE,
+  rep = NULL
+)
 }
 \arguments{
 \item{fixed}{Fixed-effects formula.}
@@ -18,22 +30,84 @@ mixed_met(fixed, random, data, rcov = ~units, solver = c("mmes", "mmer"), ...)
 \item{solver}{\code{mmes} (recommended for many sparse mixed-model problems) or \code{mmer}.}
 
 \item{...}{Additional \code{sommer} arguments.}
+
+\item{response, genotype, environment}{Optional column names; when all
+three are supplied a joint MET audit (connectivity, replication,
+heterogeneous within-cell variance, leave-one-environment-out
+sensitivity, cell-mean stability and named heritability) is attached
+as \verb{$met_audit}. No environment is ever excluded by a CV or
+replication rule.}
+
+\item{audit}{Attach the MET audit when the three columns are declared.}
+
+\item{rep}{Optional replicate/block column name recorded in the audit.}
 }
 \value{
-A \code{mixedflow_fit}.
+A \code{mixedflow_fit}, with \verb{$met_audit} when declared.
 }
 \description{
 Fit a multi-environment mixed model with sommer
 }
-\examples{
-m<-mixed_data("met")
-# Example 1: genotype and environment random components
-\donttest{if(requireNamespace("sommer",quietly=TRUE)) mixed_met(yield~1,~genotype+environment,m)}
-# Example 2: environment fixed and genotype random
-\donttest{if(requireNamespace("sommer",quietly=TRUE)) mixed_met(yield~environment,~genotype,m)}
-# Example 3: legacy dense solver
-\donttest{
-  if (requireNamespace("sommer", quietly = TRUE)) mixed_met(yield ~ environment, 
-      ~genotype, m, solver = "mmer")
+\details{
+Heterogeneous residual variance across environments and
+genotype-by-environment covariance structures are fitted by
+\code{\link[=mixed_gxe]{mixed_gxe()}} (glmmTMB diagonal/unstructured with environment-specific
+dispersion, lme4 compound symmetry, or sommer factor-analytic).
+New \verb{mixed_joint_*} functions remain a separate approval gate and are
+not part of this API.
 }
+\examples{
+# Example 1: a partial MET audit declaration is refused outright
+library(mixedFlowR)
+set.seed(507)
+d1 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:10)),
+                  environment = factor(paste0("E", 1:4)), rep = 1:2)
+d1$yield <- 35 + c(0, 3, 6, 2)[d1$environment] +
+  rnorm(10, 0, 2)[d1$genotype] + rnorm(nrow(d1), 0, 1.2)
+tryCatch(mixed_met(yield ~ environment, ~genotype, d1,
+                   response = "yield", genotype = "genotype"),
+         error = function(e) conditionMessage(e))
+# Example 2: environment fixed, genotype random, MET audit attached
+# (dontrun: needs the sommer package)
+library(mixedFlowR)
+set.seed(508)
+d2 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:12)),
+                  environment = factor(paste0("E", 1:5)), rep = 1:3)
+ge2 <- matrix(rnorm(12 * 5, 0, 1.5), 12, 5)
+d2$yield <- 40 + c(0, 3, 6, 2, 8)[d2$environment] +
+  ge2[cbind(d2$genotype, d2$environment)] + rnorm(nrow(d2), 0, 1.2)
+\dontrun{
+  f2 <- mixed_met(yield ~ environment, ~genotype, d2,
+                  response = "yield", genotype = "genotype",
+                  environment = "environment", rep = "rep")
+  f2$met_audit$environment_table
+}
+# Example 3: genotype and environment random, legacy dense solver
+# (dontrun: needs the sommer package)
+library(mixedFlowR)
+set.seed(509)
+d3 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:10)),
+                  environment = factor(paste0("E", 1:4)), rep = 1:2)
+d3$yield <- 35 + rnorm(4, 0, 3)[d3$environment] +
+  rnorm(10, 0, 2)[d3$genotype] + rnorm(nrow(d3), 0, 1.2)
+\dontrun{
+  mixed_met(yield ~ 1, ~genotype + environment, d3, solver = "mmer",
+            response = "yield", genotype = "genotype",
+            environment = "environment")
+}
+}
+\references{
+Smith, A. B., Cullis, B. R. and Thompson, R. (2001). Analyzing variety
+by environment data using multiplicative mixed models and adjustments
+for spatial field trend. \emph{Biometrics}, 57(4), 1138--1147.
+\doi{10.1111/j.0006-341X.2001.01138.x}
+
+Cullis, B. R., Smith, A. B. and Coombes, N. E. (2006). On the design of
+early generation variety trials with correlated data. \emph{Journal of
+Agricultural, Biological, and Environmental Statistics}, 11(4),
+381--393. \doi{10.1198/108571106X154443}
+
+Covarrubias-Pazaran, G. (2016). Genome-assisted prediction of
+quantitative traits using the R package sommer. \emph{PLoS ONE}, 11(6),
+e0156744. \doi{10.1371/journal.pone.0156744}
 }

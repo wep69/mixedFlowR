@@ -1,5 +1,5 @@
 ---
-title: "Bayesian Multilevel Models: Priors, Posterior Inference, and Prediction"
+title: "Bayesian Multilevel Models - Priors, Posterior Inference, and Prediction"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
@@ -8,7 +8,7 @@ output:
 bibliography: references.bib
 link-citations: true
 vignette: >
-  %\VignetteIndexEntry{Bayesian Multilevel Models: Priors, Posterior Inference, and Prediction}
+  %\VignetteIndexEntry{Bayesian Multilevel Models - Priors, Posterior Inference, and Prediction}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -352,3 +352,17 @@ Continue with `11-nonlinear-random-regression.Rmd` for logistic/Gompertz growth,
 # References
 
 The `brms` framework and its multilevel Bayesian formulation are described by Buerkner [@burkner2017].
+
+# 23. ROPE, thresholds and diagnostics in one table
+
+`mixed_posterior(fit, rope = c(-0.1, 0.1), threshold = 1)` returns
+credible intervals (labelled credible, never confidence), the ROPE
+decomposition (below / inside / above, summing to 1), the posterior
+probability of exceeding an agronomically meaningful threshold, and
+R-hat/ESS diagnostics. ROPE bounds must be justified on the response
+scale before seeing the posterior. `mixed_pp_check(fit, ppp = TRUE)`
+adds posterior predictive p-values as adequacy diagnostics, and
+`mixed_loo()` attaches a Pareto-k summary flagging influential
+observations. Priors actually used -- including brms defaults when
+`prior = NULL` -- and the sampler configuration are recorded in
+`$specification`.

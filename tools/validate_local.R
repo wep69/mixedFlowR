@@ -7,7 +7,7 @@ miss <- need[!vapply(need,requireNamespace,logical(1),quietly=TRUE)]
 if(length(miss)) stop("Install development packages first: ",paste(miss,collapse=", "))
 
 cat("1/5 Regenerating documentation and NAMESPACE...\n")
-roxygen2::roxygenise(pkg,roclets=c("rd","namespace"))
+source(file.path(pkg,"tools","regenerate_docs.R"),local=new.env())
 
 cat("2/5 Running testthat suite...\n")
 testthat::test_local(pkg,reporter="summary",stop_on_failure=TRUE)
@@ -22,7 +22,7 @@ print(chk)
 if(length(chk$errors)) stop("R CMD check returned errors.")
 
 cat("5/5 Final status...\n")
-if(length(chk$warnings)) warning("R CMD check returned warnings; review before release.")
+if(length(chk$warnings)) stop("R CMD check returned warnings; review before release.")
 if(length(chk$notes)) message("R CMD check returned notes; review before release.")
 cat("Validation script completed. Runtime results must be archived with sessionInfo().\n")
 print(sessionInfo())

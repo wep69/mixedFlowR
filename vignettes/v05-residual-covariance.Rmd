@@ -247,7 +247,7 @@ if (exists("m_ar1") && exists("m_het_ar1")) {
 }
 ```
 
-If `m_toep` is available, it can be included as another candidate, but information criteria across engines should be interpreted carefully and only when likelihoods and fixed-effect specifications are comparable.
+The generic gate does not combine `glmmTMB` Toeplitz and `nlme` residual covariance candidates into a ranked table. Compare within engines after checking the likelihood and fixed-effect specifications.
 
 # 11. Plot an estimated random covariance matrix
 

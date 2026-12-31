@@ -7,9 +7,10 @@ parse_field <- function(x) {
 }
 imports <- parse_field(d[["Imports"]])
 suggests <- parse_field(d[["Suggests"]])
-core <- unique(c(imports,"roxygen2","testthat","rcmdcheck","pkgload","knitr","rmarkdown"))
-install.packages(setdiff(core,rownames(installed.packages())), repos="https://cloud.r-project.org")
-cat("Core development dependencies installed.\n")
+core <- unique(c(imports,"roxygen2","testthat","rcmdcheck","pkgload","knitr","rmarkdown","pkgdown"))
+missing_core <- setdiff(core,rownames(installed.packages()))
+if(length(missing_core)) install.packages(missing_core, repos="https://cloud.r-project.org")
+cat("Core development dependency installation attempted; verify versions and loadability with tools/validate_dependencies.R.\n")
 cat("Optional scientific engines not yet installed:\n")
 print(setdiff(suggests,rownames(installed.packages())))
 cat("Install all optional engines only if needed with:\n")

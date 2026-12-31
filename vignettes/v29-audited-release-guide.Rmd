@@ -1,0 +1,58 @@
+---
+title: "Guia bilíngue de análise auditada e validação local"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Guia bilíngue de análise auditada e validação local}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+### Delineamento antes do ajuste
+
+Declare a unidade de randomização de cada tratamento e os estratos do experimento. Subamostras, repetições técnicas e avaliações sucessivas não constituem replicações independentes. Identifique os sujeitos e os eixos de repetição, incluindo coordenadas e intervalos reais de tempo. A auditoria deve ser repetida na amostra efetivamente usada. Um ajuste convergente não prova independência nem corrige confundimento entre tratamento e campo.
+
+### Roteiro de leitura
+
+| Objetivo | Vinheta |
+|:--|:--|
+| Delineamento e erros experimentais | `v02-design-legacy-splitplot` |
+| Dependência temporal, espacial e multidimensional | `v21-multidimensional-covariance` |
+| Desdobramentos e famílias de contrastes | `v22-factorial-contrast-families` |
+| Figuras e FDR | `v23-factorial-figures-fdr` |
+| Forest plots e tabelas | `v24-forest-plots`, `v25-publication-tables` |
+| Bootstrap hierárquico e estabilidade | `v26-hierarchical-bootstrap`, `v27-bootstrap-stability` |
+| Análise em lote | `v28-multiple-responses` |
+
+A estrutura residual do nlme não equivale, em geral, a uma estrutura de efeitos aleatórios do glmmTMB. A rota separável gaussiana de dois ou três eixos no sommer é candidata e sua inferência estrita não está certificada. Nenhuma estrutura deve ser removida automaticamente por conveniência numérica.
+
+### Inferência e apresentação
+
+Informe método de graus de liberdade, escala, estimando, intervalo e família de hipóteses. Letras compartilhadas indicam não rejeição, não equivalência. IC pontuais não são intervalos simultâneos. O ajuste entre respostas usa hipóteses omnibus previamente declaradas, separado das comparações de médias. Quando a família estiver incompleta, não interprete decisões ajustadas ausentes como ausência de efeito. Os intervalos condicionais de efeitos aleatórios e os intervalos bootstrap de erro de predição têm interpretações distintas.
+
+### Estado da versão
+
+Esta versão de desenvolvimento possui 80 funções públicas e 70 blocos históricos. Existem 28 rotas candidatas de simulação, com cobertura metodológica parcial. O ambiente de desenvolvimento não dispõe de R. Portanto, nenhum resultado de simulação, cobertura, erro tipo I, FDR, execução dos exemplos, renderização ou R CMD check foi certificado neste ciclo. A ausência de uma dependência não constitui aprovação do respectivo caminho.
+
+Em uma cópia de trabalho, execute as instruções de `audit/VALIDACAO_DOCUMENTACAO_10C.md`, regenere manuais e NAMESPACE, compile todas as vinhetas e revise o sítio pkgdown. Depois, execute o validador integrado e arquive o registro por réplica. O candidato não é uma versão 1.0.0.
+
+## English
+
+### Design before estimation
+
+Declare treatment-specific randomization units, experimental strata, subjects, and repeated-measurement axes. Technical repeats and subsamples are not independent replicates. Recheck the actual estimation sample. Convergence cannot establish independence or repair treatment-field confounding.
+
+The tutorials v21 to v28 extend the classical split-plot workflow to multidimensional covariance, explicit comparison families, figures, publication tables, hierarchical bootstrap and multiple responses. Residual correlation in nlme is not generally interchangeable with structured random effects in glmmTMB. The Gaussian separable sommer routes are candidates; strict inference is not certified. Never simplify a scientific model silently.
+
+### Interpretation and validation
+
+Report estimands, scales, degrees of freedom, interval methods and test families. Shared letters denote failure to reject a difference, not equivalence. Pointwise intervals are not simultaneous intervals. Across-response omnibus multiplicity is separate from within-response mean comparisons. Withheld decisions must not be interpreted as null effects. Conditional random-effect intervals and bootstrap prediction-error intervals have different targets.
+
+The candidate has 80 public functions, 70 historical blocks and 28 simulation routes with partial target coverage. R is unavailable in the development environment. Examples, numerical comparisons, simulation metrics, rendered figures and the package check remain unverified. Regenerate documentation in a disposable copy, build every vignette, build the pkgdown website and retain the logs. Review all skipped paths and diagnostics, including pseudoreplication safeguards, before considering a release.
+
+### Tool documentation
+
+- [roxygen2 documentation regeneration](https://roxygen2.r-lib.org/reference/roxygenize.html)
+- [pkgdown articles](https://pkgdown.r-lib.org/reference/build_articles.html)
+- [pkgdown site build](https://pkgdown.r-lib.org/reference/build_site.html)

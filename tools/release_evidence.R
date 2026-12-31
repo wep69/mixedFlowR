@@ -1,0 +1,60 @@
+# Run in separate processes by validate_release.py; never promotes a version.
+a <- commandArgs(trailingOnly=TRUE)
+if(length(a)<2L) stop('Expected mode and output directory.')
+mode <- a[[1L]]; out <- normalizePath(a[[2L]],mustWork=TRUE)
+if(mode=='session') {
+  print(sessionInfo()); print(Sys.which(c('make','gcc','g++','pdflatex','pandoc')))
+  write.csv(installed.packages()[,c('Package','Version','LibPath','Built')],file.path(out,'installed-packages.csv'),row.names=FALSE)
+} else if(mode=='parse') {
+  for(f in c(list.files('R',pattern='[.]R$',full.names=TRUE),list.files('tools',pattern='[.]R$',full.names=TRUE),list.files('tests',pattern='[.]R$',full.names=TRUE,recursive=TRUE),list.files('data-raw',pattern='[.]R$',full.names=TRUE,recursive=TRUE))) parse(f)
+  for(f in list.files('man',pattern='[.]Rd$',full.names=TRUE)) tools::parse_Rd(f)
+} else if(mode=='dependencies') {
+  d <- read.dcf('DESCRIPTION')[1,]; p <- unique(trimws(gsub('\\s*\\(.*?\\)','',unlist(strsplit(paste(d[c('Imports','Suggests')],collapse=','),',')),perl=TRUE)))
+  p <- p[nzchar(p)]; source('R/dependency-guards.R')
+  z <- do.call(rbind,lapply(lapply(p,.mf_dependency_probe),as.data.frame,stringsAsFactors=FALSE))
+  write.csv(z,file.path(out,'required-dependencies.csv'),row.names=FALSE)
+  if(any(!z$usable)) stop('Full release profile requires all declared dependencies. See required-dependencies.csv.')
+} else if(mode=='tests') {
+  z <- testthat::test_local('.',reporter='summary',stop_on_failure=FALSE,stop_on_warning=FALSE)
+  tab <- as.data.frame(z); needed <- c('failed','error','skipped','warning','passed')
+  if(!all(needed %in% names(tab)) || !nrow(tab)) stop('Test result schema missing or empty.')
+  keep <- intersect(c('file','context','test','nb',needed,'user','system','real'),names(tab))
+  write.csv(tab[,keep,drop=FALSE],file.path(out,'test-results.csv'),row.names=FALSE)
+  saveRDS(z,file.path(out,'test-results.rds'))
+  if(anyNA(tab[,needed]) || any(tab$failed>0|tab$error|tab$warning>0) || sum(tab$passed)==0) stop('Test failures, warnings or missing results.')
+  if(any(tab$skipped)) message('Skipped tests require explicit review; no gate approved.')
+} else if(mode %in% c('registry','installed_api')) {
+  if(mode=='registry') pkgload::load_all('.',quiet=TRUE) else library(mixedFlowR)
+  stopifnot(nrow(mixed_blocks())==70L,all(mixed_blocks()$status=='implemented'))
+  if(mode=='installed_api') {
+    wanted <- sort(sub('^export\\(([^)]+)\\)$','\\1',grep('^export\\(',readLines('NAMESPACE'),value=TRUE)))
+    actual <- sort(getNamespaceExports('mixedFlowR')); stopifnot(length(wanted)==80L,all(wanted %in% actual))
+    write.csv(data.frame(symbol=actual),file.path(out,'installed-api.csv'),row.names=FALSE)
+    print(packageVersion('mixedFlowR')); print(find.package('mixedFlowR'))
+  }
+} else if(mode=='site') {
+  if(!rmarkdown::pandoc_available()) stop('Pandoc unavailable.')
+  pkgdown::build_site(pkg='.',devel=FALSE)
+  expected <- sub('[.]Rmd$','.html',list.files('vignettes',pattern='[.]Rmd$'))
+  if(length(expected)!=30L||!all(file.exists(file.path('docs','articles',expected)))) stop('Site articles missing.')
+  if(!file.copy('docs',out,recursive=TRUE)) stop('Cannot archive generated site.')
+} else if(mode=='bayes') {
+  library(mixedFlowR)
+  set.seed(10); d <- data.frame(g=factor(rep(1:8,each=5)),x=rep(seq(-1,1,length.out=5),8)); d$y<-1+d$x+rnorm(8)[d$g]+rnorm(nrow(d))
+  p <- c(brms::set_prior('normal(0, 2)',class='b'),brms::set_prior('normal(0, 3)',class='Intercept'),brms::set_prior('exponential(1)',class='sd'),brms::set_prior('exponential(1)',class='sigma'))
+  m <- mixed_bayes(y~x+(1|g),d,prior=p,backend=a[[3L]],chains=2,iter=1000,cores=2,seed=10)
+  z <- mixed_posterior(m); stopifnot(nrow(z)>0L); l <- mixed_loo(m); print(l)
+  g <- mixed_pp_check(m,ndraws=20); ggplot2::ggsave(file.path(out,'bayes-ppc.pdf'),g)
+  prior <- mixed_prior_predictive(y~x+(1|g),d,prior=p,backend=a[[3L]],chains=2,iter=1000,cores=2,seed=11)
+  stopifnot(nrow(mixed_posterior(prior))>0L)
+  print(summary(m$model)); saveRDS(list(fit=m,prior=prior,loo=l),file.path(out,'bayes-smoke.rds'))
+  message('Backend smoke test only; inspect divergences, ESS, Rhat, PPC and Pareto k before any scientific approval.')
+} else if(mode=='simulation') {
+  library(mixedFlowR); source('data-raw/simulations/run_consolidated_simulations.R')
+  id<-a[[3L]]; n<-as.integer(a[[4L]]); B<-as.integer(a[[5L]])
+  x<-run_consolidated_scenario(id,n_rep=n,B=B); y<-summarise_consolidated_scenario(x)
+  write.csv(x,file.path(out,'simulations',paste0(id,'_replicates.csv')),row.names=FALSE)
+  write.csv(y,file.path(out,'simulations',paste0(id,'_summary.csv')),row.names=FALSE); print(y)
+  if(!nrow(x)||!nrow(y)) stop('Empty simulation evidence.')
+  if('configuration'%in%names(x)) { if(!any(x$status%in%c('extracted','covariance_only'))) stop('No successful extraction.') } else if(!all(x$status=='guard_pass')) stop('Design guard failed.')
+} else stop('Unknown mode.')

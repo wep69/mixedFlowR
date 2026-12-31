@@ -17,7 +17,7 @@ mixed_pseudorep(
 
 \item{response}{Response column name.}
 
-\item{cluster}{Cluster/experimental-unit column name or vector identifying clusters.}
+\item{cluster}{Cluster/experimental-unit column name, vector of composite ID column names, or row-aligned vector of cluster IDs.}
 
 \item{treatment}{Optional treatment column name.}
 
@@ -31,12 +31,35 @@ Reports how many observations occur within each declared experimental cluster an
 not an automatic proof of pseudoreplication, because independence depends on randomization and the scientific design.
 }
 \examples{
-z <- mixed_data("longitudinal")
-# Example 1: repeated observations within plant
-mixed_pseudorep(z, "height", cluster="subject", treatment="treatment")
-# Example 2: split-plot whole-plot clusters
-d <- mixed_data("splitplot"); d$wp <- interaction(d$block,d$variety)
-mixed_pseudorep(d, "yield", cluster="wp", treatment="variety")
-# Example 3: no explicit cluster supplied
-mixed_pseudorep(d, "yield", treatment="variety")
+# Scenario 1: repeated observations within each plant
+library(mixedFlowR)
+d1 <- mixed_data("longitudinal")
+x1 <- mixed_pseudorep(d1, "height", cluster = "subject",
+                      treatment = "treatment", quiet = TRUE)
+x1$replication
+# Scenario 2: whole plots as composite clusters in a split-plot
+library(mixedFlowR)
+d2 <- mixed_data("splitplot")
+x2 <- mixed_pseudorep(d2, "yield", cluster = c("block", "variety"),
+                      treatment = "variety", quiet = TRUE)
+x2$replication
+# Scenario 3: one plot per treatment with many leaf subsamples (unreplicated)
+library(mixedFlowR)
+set.seed(311)
+d3 <- data.frame(plot = factor(rep(1:2, each = 20)),
+                 trt = factor(rep(c("a", "b"), each = 20)),
+                 y = rnorm(40, mean = rep(c(10, 13), each = 20)))
+x3 <- mixed_pseudorep(d3, "y", cluster = "plot", treatment = "trt",
+                      quiet = TRUE)
+x3$replication
+x3$unreplicated
+}
+\references{
+Hurlbert, S. H. (1984). Pseudoreplication and the design
+of ecological field experiments. \emph{Ecological Monographs},
+54(2), 187--211. \doi{10.2307/1942661}
+
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
 }

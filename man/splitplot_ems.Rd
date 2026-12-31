@@ -18,11 +18,26 @@ A pedagogical EMS table.
 Returns degrees of freedom, conceptual expected mean-square roles and the correct denominator for each treatment test.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: standard EMS map
-splitplot_ems(d,"block","variety","nitrogen")
-# Example 2: factor-coded nitrogen
-d$nf <- factor(d$nitrogen); splitplot_ems(d,"block","variety","nf")
-# Example 3: four blocks subset
-splitplot_ems(subset(d, block \%in\% levels(block)[1:4]),"block","variety","nitrogen")
+# Scenario 1: EMS map of the teaching split-plot
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+splitplot_ems(d1, "block", "variety", "nitrogen")
+# Scenario 2: small design; note the few whole-plot error degrees of freedom
+library(mixedFlowR)
+d2 <- expand.grid(block = factor(1:3), whole = factor(c("W1", "W2")),
+                  sub = factor(1:4))
+splitplot_ems(d2, "block", "whole", "sub")
+# Scenario 3: more blocks and whole-plot levels, two subplot levels
+library(mixedFlowR)
+d3 <- expand.grid(block = factor(1:8), whole = factor(1:4),
+                  sub = factor(c("a", "b")))
+splitplot_ems(d3, "block", "whole", "sub")
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
 }

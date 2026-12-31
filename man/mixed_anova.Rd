@@ -2,52 +2,83 @@
 % Please edit documentation in R/inference.R
 \name{mixed_anova}
 \alias{mixed_anova}
-\title{Design-aware omnibus inference for Gaussian mixed models}
+\title{Design-aware omnibus inference for mixed models}
 \usage{
 mixed_anova(
   object,
-  ddf = c("Satterthwaite", "Kenward-Roger", "backend"),
-  type = 3
+  ddf = c("Satterthwaite", "Kenward-Roger", "backend", "asymptotic", "nlme-marginal",
+    "nlme-sequential"),
+  type = 3,
+  design_check = c("warn", "error")
 )
 }
 \arguments{
-\item{object}{Fitted linear mixed model.}
+\item{object}{Fitted mixed model.}
 
-\item{ddf}{Denominator-df method: \code{Satterthwaite}, \code{Kenward-Roger}, or backend/default.}
+\item{ddf}{Explicit inferential method. Satterthwaite and Kenward-Roger for eligible lmer and recent Gaussian glmmTMB fits; asymptotic Wald Type II/III for lme4 and glmmTMB; native nlme marginal/sequential F; backend for legacy native output.}
 
-\item{type}{ANOVA type passed to \code{lmerTest::anova} when applicable.}
+\item{type}{Type I, II or III where supported. Omit for backend and explicit nlme tests.}
+
+\item{design_check}{Warn for detected experimental-unit risks, or error for detected risks and undeclared units. Passing the audit does not certify model covariance.}
 }
 \value{
 An ANOVA-like table.
 }
 \description{
-Design-aware omnibus inference for Gaussian mixed models
+Design-aware omnibus inference for mixed models
+}
+\details{
+No automatic refitting or recoding. Type III depends on fitted contrasts. Metadata in the inference attribute records the effective method and hypothesis. Use \code{\link[=mixed_compare]{mixed_compare()}} for eligible fixed-effect likelihood comparisons.
 }
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: Satterthwaite tests
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("lmerTest", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_anova(m)
-  }
+# Example 1: Satterthwaite tests, split-plot strata (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("lmerTest", quietly = TRUE)) {
+  set.seed(71)
+  d1 <- expand.grid(block = factor(1:6), variety = factor(c("v1", "v2", "v3")),
+                    nitrogen = c(0, 75, 150))
+  d1$y <- 10 + c(0, 2, 4)[d1$variety] + 0.03 * d1$nitrogen +
+    rnorm(6, 0, 0.8)[d1$block] +
+    rnorm(18, 0, 0.6)[interaction(d1$block, d1$variety)] +
+    rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_fit(y ~ variety * nitrogen + (1 | block) +
+                    (1 | block:variety), d1)
+  mixed_anova(m1)
 }
-# Example 2: Kenward-Roger tests
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("lmerTest", 
-      quietly = TRUE) && requireNamespace("pbkrtest", quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_anova(m, "Kenward-Roger")
-  }
+# Example 2: Kenward-Roger tests, same design type (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("lmerTest", quietly = TRUE) &&
+    requireNamespace("pbkrtest", quietly = TRUE)) {
+  set.seed(72)
+  d2 <- expand.grid(block = factor(1:8), trt = factor(c("a", "b", "c")))
+  d2$y <- 12 + c(0, 1.5, 3)[d2$trt] + rnorm(8, 0, 1.5)[d2$block] +
+    rnorm(nrow(d2), 0, 0.6)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  mixed_anova(m2, "Kenward-Roger")
 }
-# Example 3: backend likelihood table
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block), d)
-      mixed_anova(m, "backend")
-  }
+# Example 3: asymptotic Wald tests for a binomial GLMM (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("car", quietly = TRUE)) {
+  set.seed(73)
+  d3 <- expand.grid(block = factor(1:20), trt = factor(c("a", "b", "c")))
+  d3$dead <- rbinom(nrow(d3), 20, plogis(-1 + c(0, 0.6, 1.2)[d3$trt] +
+                                          rnorm(20, 0, 0.5)[d3$block]))
+  d3$alive <- 20 - d3$dead
+  m3 <- mixed_glmm(cbind(dead, alive) ~ trt + (1 | block), d3, binomial())
+  mixed_anova(m3, "asymptotic")
 }
+}
+\references{
+Satterthwaite, F. E. (1946). An approximate distribution of estimates of
+variance components. \emph{Biometrics Bulletin}, 2(6), 110--114.
+
+Kenward, M. G. and Roger, J. H. (1997). Small sample inference for fixed
+effects from restricted maximum likelihood. \emph{Biometrics}, 53(3),
+983--997.
+
+Luke, S. G. (2017). Evaluating significance in linear mixed-effects
+models in R. \emph{Behavior Research Methods}, 49(4), 1494--1502.
 }

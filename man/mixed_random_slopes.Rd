@@ -36,21 +36,35 @@ A \code{mixedflow_fit}.
 Fit a random-slope mixed model
 }
 \examples{
-z<-mixed_data("longitudinal")
-# Example 1: correlated intercept/slope
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_slopes(z, "height", 
-      "treatment*time", "time", "subject")
+# Scenario 1: correlated intercept and slope over time
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("longitudinal")
+  mixed_random_slopes(d1, "height", "treatment*time", "time", "subject")
 }
-# Example 2: diagonal intercept/slope covariance
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_slopes(z, "height", 
-      "treatment*time", "time", "subject", correlated = FALSE)
+# Scenario 2: diagonal (uncorrelated) intercept/slope covariance
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d2 <- mixed_data("longitudinal")
+  mixed_random_slopes(d2, "height", "treatment*time", "time", "subject",
+                      correlated = FALSE)
 }
-# Example 3: centered time
-z$tc <- z$time - mean(z$time)
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_slopes(z, "height", 
-      "treatment*tc", "tc", "subject")
+# Scenario 3: Poisson growth counts with random slopes via glmmTMB
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(211)
+  d3 <- expand.grid(subject = factor(1:30), time = 0:5)
+  d3$count <- rpois(nrow(d3), exp(1.2 + 0.15 * d3$time +
+                                    rnorm(30, 0, 0.4)[d3$subject] +
+                                    rnorm(30, 0, 0.12)[d3$subject] * d3$time))
+  mixed_random_slopes(d3, "count", "time", "time", "subject",
+                      family = poisson(), engine = "glmmTMB")
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects
+Models in S and S-PLUS}. Springer, New York.
+
+Verbeke, G. and Molenberghs, G. (2000). \emph{Linear Mixed
+Models for Longitudinal Data}. Springer, New York.
 }

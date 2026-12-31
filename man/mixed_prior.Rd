@@ -22,16 +22,47 @@ Prior table.
 Inspect or design priors for a Bayesian mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: available priors
-\donttest{if(requireNamespace("brms",quietly=TRUE)) mixed_prior(height~time+(1|subject),d)}
-# Example 2: random-slope priors
-\donttest{if(requireNamespace("brms",quietly=TRUE)) mixed_prior(height~time+(time|subject),d)}
-# Example 3: binomial prior classes
-\donttest{
-  if (requireNamespace("brms", quietly = TRUE)) {
-      b <- mixed_data("binomial")
-      mixed_prior(diseased | trials(total) ~ treatment + (1 | block), b, binomial())
-  }
+# Example 1: a fitted frequentist model is rejected before any brms check
+library(mixedFlowR)
+set.seed(79)
+d1 <- expand.grid(subject = factor(1:20), time = 0:4)
+d1$height <- 20 + 1.5 * d1$time + rnorm(20, 0, 2)[d1$subject] +
+  rnorm(nrow(d1), 0, 1)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  m1 <- mixed_fit(height ~ time + (1 | subject), d1)
+  tryCatch(mixed_prior(m1), error = function(e) conditionMessage(e))
 }
+# Example 2: prior classes for a Gaussian random-intercept formula
+# (needs brms; no sampling and no Stan compilation)
+library(mixedFlowR)
+set.seed(80)
+d2 <- expand.grid(subject = factor(1:20), time = 0:4,
+                  trt = factor(c("a", "b")))
+d2$height <- 20 + 1.5 * d2$time + 2 * (d2$trt == "b") +
+  rnorm(20, 0, 2)[d2$subject] + rnorm(nrow(d2), 0, 1)
+if (requireNamespace("brms", quietly = TRUE)) {
+  mixed_prior(height ~ trt * time + (1 | subject), d2)
+}
+# Example 3: prior classes for a binomial model with trials
+# (needs brms; no sampling and no Stan compilation)
+library(mixedFlowR)
+set.seed(81)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+d3$total <- 40L
+d3$diseased <- rbinom(nrow(d3), d3$total,
+                      plogis(-1 + 0.8 * (d3$trt == "b") +
+                             rnorm(16, 0, 0.5)[d3$block]))
+if (requireNamespace("brms", quietly = TRUE)) {
+  mixed_prior(diseased | trials(total) ~ trt + (1 | block), d3,
+              family = binomial())
+}
+}
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
+
+Gelman, A., Simpson, D. and Betancourt, M. (2017). The prior can
+often only be understood in the context of the likelihood.
+\emph{Entropy}, 19(10), 555. \doi{10.3390/e19100555}
 }

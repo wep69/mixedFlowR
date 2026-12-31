@@ -4,7 +4,20 @@
 \alias{mixed_cld}
 \title{Compact-letter display for estimated marginal means}
 \usage{
-mixed_cld(object, specs = NULL, adjust = "tukey", alpha = 0.05, ...)
+mixed_cld(
+  object,
+  specs = NULL,
+  adjust = "tukey",
+  alpha = 0.05,
+  ...,
+  factors = NULL,
+  design_check = c("error", "warn"),
+  ddf = "auto",
+  scale = c("link", "response"),
+  test_scale = c("link", "response"),
+  level = 0.95,
+  emm_args = list()
+)
 }
 \arguments{
 \item{object}{Fitted model or \code{emmGrid}.}
@@ -13,9 +26,23 @@ mixed_cld(object, specs = NULL, adjust = "tukey", alpha = 0.05, ...)
 
 \item{adjust}{Multiplicity adjustment.}
 
-\item{alpha}{Familywise threshold.}
+\item{alpha}{Rejection threshold for the declared adjustment (FDR target for BH/BY).}
 
-\item{...}{Additional \code{emmeans::cld} arguments.}
+\item{...}{Additional \code{multcomp::cld} arguments in legacy mode only.}
+
+\item{factors}{Optional ordered vector of one to three factor columns. Enables explicit simple-effect families and separate alphabets.}
+
+\item{design_check}{Experimental-unit audit in factorial mode, strict by default.}
+
+\item{ddf}{Factorial degrees-of-freedom method (\code{auto} selects Satterthwaite for lmer, containment for lme, asymptotic for GLMM).}
+
+\item{scale}{Scale for displaying factorial means.}
+
+\item{test_scale}{Link tests or response-difference tests (asymptotic only).}
+
+\item{level}{Pointwise confidence level for means.}
+
+\item{emm_args}{Named list of weights, at (non-factorial covariates only), cov.reduce for the factorial grid.}
 }
 \value{
 A compact-letter display. Letters encode non-rejection and should not be interpreted as proof of equality.
@@ -23,31 +50,56 @@ A compact-letter display. Letters encode non-rejection and should not be interpr
 \description{
 Compact-letter display for estimated marginal means
 }
+\details{
+Factorial results include \code{families}, \code{contrasts}, \code{means_link} and \code{inference} attributes. Each alphabet is restricted to its own slice. Empty cells, nonestimable contrasts and insufficient replication withhold a family. Repeated comparisons require at least two shared subjects per contrast as a conservative support screen. No ANOVA-based selection. Factorial adjustment applies within each slice, not across slices. BH and BY control FDR, not FWER; letters indicate non-rejection only.
+}
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: variety grouping
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE) && requireNamespace("multcompView", quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      mixed_cld(m, ~variety)
-  }
+# Example 1: Tukey variety grouping (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE) &&
+    requireNamespace("multcomp", quietly = TRUE) &&
+    requireNamespace("multcompView", quietly = TRUE)) {
+  set.seed(41)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2", "v3", "v4")))
+  d1$y <- 10 + c(0, 0.3, 2, 4)[d1$variety] + rnorm(8, 0, 0.8)[d1$block] +
+    rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_fit(y ~ variety + (1 | block), d1)
+  mixed_cld(m1, ~variety)
 }
-# Example 2: Sidak adjustment
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE) && requireNamespace("multcompView", quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      mixed_cld(m, ~variety, "sidak")
-  }
+# Example 2: Sidak adjustment at alpha = 0.01 (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE) &&
+    requireNamespace("multcomp", quietly = TRUE) &&
+    requireNamespace("multcompView", quietly = TRUE)) {
+  set.seed(42)
+  d2 <- expand.grid(block = factor(1:10), trt = factor(c("a", "b", "c")))
+  d2$y <- 15 + c(0, 1, 3)[d2$trt] + rnorm(10, 0, 0.9)[d2$block] +
+    rnorm(nrow(d2), 0, 0.8)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  mixed_cld(m2, ~trt, "sidak", alpha = 0.01)
 }
-# Example 3: existing EMM grid
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE) && requireNamespace("multcompView", quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      e <- mixed_emmeans(m, ~variety)
-      mixed_cld(e)
-  }
+# Example 3: Bonferroni letters from a precomputed EMM grid (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE) &&
+    requireNamespace("multcomp", quietly = TRUE) &&
+    requireNamespace("multcompView", quietly = TRUE)) {
+  set.seed(43)
+  d3 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2", "v3", "v4")))
+  d3$y <- 10 + c(0, 0.3, 2, 4)[d3$variety] + rnorm(8, 0, 0.8)[d3$block] +
+    rnorm(nrow(d3), 0, 0.7)
+  m3 <- mixed_fit(y ~ variety + (1 | block), d3)
+  e3 <- mixed_emmeans(m3, ~variety)
+  mixed_cld(e3, adjust = "bonferroni")
 }
+}
+\references{
+Piepho, H.-P. (2004). An algorithm for a letter-based representation of
+all-pairwise comparisons. \emph{Journal of Computational and Graphical
+Statistics}, 13(2), 456--466.
+
+Bretz, F., Hothorn, T. and Westfall, P. (2011). \emph{Multiple Comparisons
+Using R}. CRC Press, Boca Raton.
 }

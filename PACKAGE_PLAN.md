@@ -20,3 +20,7 @@ The 70 requested blocks are implemented as the primary public workflow. `inst/me
 | 68-70 | Communication/teaching | tables, publication figures and teaching tour |
 
 Additional support APIs include `mixed_anova()`, `mixed_quantitative()`, `mixed_optimum()`, `mixed_report()`, `mixed_data()`, `mixed_capabilities()` and `mixed_blocks()`.
+
+## Planned multidimensional extension
+
+See `audit/PLANO_IMPLEMENTACAO.md` for phases 03G-03N, repeated measures with one to three axes, covariance and heterogeneous variance, and supplementary gates and simulations. The original block registry and API remain unchanged until implementation.

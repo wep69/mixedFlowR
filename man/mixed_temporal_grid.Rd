@@ -22,11 +22,31 @@ A data frame.
 Build a regular prediction grid for repeated measurements
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: time grid
-mixed_temporal_grid(d,"time",n=20)
-# Example 2: separate treatment curves
-mixed_temporal_grid(d,"time","treatment",20)
-# Example 3: retain two grouping variables
-mixed_temporal_grid(d,"time",c("treatment","block"),10)
+# Example 1: plain time grid over the observed range (own data)
+library(mixedFlowR)
+set.seed(161)
+d1 <- expand.grid(subject = factor(1:10), time = c(0, 2, 5, 9))
+d1$y <- rnorm(nrow(d1))
+mixed_temporal_grid(d1, "time", n = 20)
+# Example 2: separate grid per treatment level (own data)
+library(mixedFlowR)
+set.seed(162)
+d2 <- expand.grid(subject = factor(1:20), time = 0:5)
+d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+d2$y <- rnorm(nrow(d2))
+mixed_temporal_grid(d2, "time", "treatment", 20)
+# Example 3: grid retaining two grouping variables (own data)
+library(mixedFlowR)
+set.seed(163)
+d3 <- expand.grid(block = factor(1:4), treatment = factor(c("a", "b")),
+                  time = c(0, 3, 6))
+d3$y <- rnorm(nrow(d3))
+mixed_temporal_grid(d3, "time", c("treatment", "block"), 10)
+}
+\references{
+Lenth, R. V. (2016). Least-squares means: the R package lsmeans.
+\emph{Journal of Statistical Software}, 69(1), 1--33.
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

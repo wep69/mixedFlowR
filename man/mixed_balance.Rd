@@ -18,11 +18,26 @@ A data frame with one row per possible cell and its count \code{n}.
 Expands the Cartesian product of declared factors and reports the observed count in every cell.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: full split-plot cell support
-mixed_balance(d, c("block","variety","nitrogen"))
-# Example 2: treatment by time support
-mixed_balance(mixed_data("longitudinal"), c("treatment","time"))
-# Example 3: reveal one missing cell
-mixed_balance(d[-1,], c("block","variety","nitrogen"))
+# Scenario 1: full cell support of the teaching split-plot
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+head(mixed_balance(d1, c("block", "variety", "nitrogen")))
+# Scenario 2: treatment-by-time support in repeated measures
+library(mixedFlowR)
+d2 <- mixed_data("longitudinal")
+mixed_balance(d2, c("treatment", "time"))
+# Scenario 3: deliberately incomplete grid; empty cells have n = 0
+library(mixedFlowR)
+d3 <- expand.grid(block = factor(1:4), trt = factor(c("a", "b", "c")))
+d3 <- d3[-c(2, 7, 11), ]
+b3 <- mixed_balance(d3, c("block", "trt"))
+b3[b3$n == 0, ]
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Milliken, G. A. and Johnson, D. E. (2009). \emph{Analysis of
+Messy Data, Volume 1: Designed Experiments}, 2nd edition.
+Chapman and Hall/CRC, Boca Raton.
 }

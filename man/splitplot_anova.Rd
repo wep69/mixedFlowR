@@ -16,13 +16,36 @@ A tidy data frame of ANOVA strata.
 Extract classical split-plot ANOVA strata
 }
 \examples{
-d <- mixed_data("splitplot"); f <- fit_legacy_splitplot(d,"yield","block","variety","nitrogen")
-# Example 1: standard extraction
-splitplot_anova(f)
-# Example 2: factor-coded nitrogen
-d$nf <- factor(d$nitrogen)
-splitplot_anova(fit_legacy_splitplot(d, "yield", "block", "variety", "nf"))
-# Example 3: transformed response
-d$logy <- log(d$yield)
-splitplot_anova(fit_legacy_splitplot(d, "logy", "block", "variety", "nitrogen"))
+# Scenario 1: tidy strata from the teaching split-plot
+library(mixedFlowR)
+d1 <- mixed_data("splitplot")
+f1 <- fit_legacy_splitplot(d1, "yield", "block", "variety", "nitrogen")
+splitplot_anova(f1)
+# Scenario 2: simulated factor-by-factor split-plot
+library(mixedFlowR)
+set.seed(111)
+d2 <- expand.grid(block = factor(1:6),
+                  shade = factor(c("none", "shade30", "shade50")),
+                  species = factor(c("S1", "S2")))
+d2$height <- 30 - c(0, 4, 9)[d2$shade] + 3 * (d2$species == "S2") +
+  rnorm(18, 0, 2)[interaction(d2$block, d2$shade)] + rnorm(nrow(d2), 0, 1)
+f2 <- fit_legacy_splitplot(d2, "height", "block", "shade", "species")
+splitplot_anova(f2)
+# Scenario 3: log-transformed positive response, quantitative subplot doses
+library(mixedFlowR)
+set.seed(112)
+d3 <- expand.grid(block = factor(1:5), variety = factor(c("V1", "V2", "V3")),
+                  nitrogen = c(0, 50, 100, 150))
+d3$yield <- exp(3.8 + c(0, 0.1, 0.2)[d3$variety] + 0.002 * d3$nitrogen +
+                  rnorm(nrow(d3), 0, 0.1))
+d3$log_yield <- log(d3$yield)
+f3 <- fit_legacy_splitplot(d3, "log_yield", "block", "variety", "nitrogen")
+splitplot_anova(f3)
+}
+\references{
+Cochran, W. G. and Cox, G. M. (1957). \emph{Experimental Designs},
+2nd edition. Wiley, New York.
+
+Gomez, K. A. and Gomez, A. A. (1984). \emph{Statistical Procedures
+for Agricultural Research}, 2nd edition. Wiley, New York.
 }

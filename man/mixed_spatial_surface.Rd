@@ -18,27 +18,50 @@ A list containing grid data and a publication-ready heat map.
 Extract and plot the fitted SpATS spatial surface
 }
 \examples{
-s<-mixed_data("spatial")
-# Example 1: default surface
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) {
-      m <- mixed_spatial_field(s, "yield", "genotype", "col", "row", random = ~block)
-      mixed_spatial_surface(m)
-  }
+# Example 1: a non-SpATS object is rejected with a clear message
+library(mixedFlowR)
+set.seed(504)
+s1 <- expand.grid(col = 1:12, row = 1:8)
+s1$genotype <- factor(sample(rep(sprintf("G\%02d", 1:24), each = 4)))
+s1$yield <- 40 + 0.4 * s1$col - 0.3 * s1$row + rnorm(nrow(s1), 0, 1)
+tryCatch(mixed_spatial_surface(lm(yield ~ genotype, data = s1)),
+         error = function(e) conditionMessage(e))
+# Example 2: default 50 x 50 fitted spatial surface and heat map
+# (dontrun: needs the SpATS package)
+library(mixedFlowR)
+set.seed(505)
+s2 <- expand.grid(col = 1:12, row = 1:8)
+s2$genotype <- factor(sample(rep(sprintf("G\%02d", 1:24), each = 4)))
+s2$block <- factor(rep(1:4, each = 24))
+s2$yield <- 40 + 0.4 * s2$col - 0.3 * s2$row +
+  rnorm(24, 0, 1.5)[s2$genotype] + rnorm(nrow(s2), 0, 1)
+\dontrun{
+  m2 <- mixed_spatial_field(s2, "yield", "genotype", "col", "row",
+                            random = ~block)
+  surf2 <- mixed_spatial_surface(m2)
+  head(surf2$data)
+  surf2$plot
 }
-# Example 2: compact grid
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) {
-      m <- mixed_spatial_field(s, "yield", "genotype", "col", "row", random = ~block)
-      mixed_spatial_surface(m, c(20, 20))
-  }
+# Example 3: compact grid from a genotype-random field model
+# (dontrun: needs the SpATS package)
+library(mixedFlowR)
+set.seed(506)
+s3 <- expand.grid(col = 1:16, row = 1:10)
+s3$genotype <- factor(sample(rep(sprintf("G\%02d", 1:40), each = 4)))
+s3$block <- factor(rep(1:4, each = 40))
+s3$yield <- 38 + 0.3 * s3$col + 0.2 * s3$row +
+  rnorm(40, 0, 2)[s3$genotype] + rnorm(nrow(s3), 0, 1)
+\dontrun{
+  m3 <- mixed_spatial_field(s3, "yield", "genotype", "col", "row",
+                            random = ~block,
+                            genotype_as_random = TRUE)
+  surf3 <- mixed_spatial_surface(m3, grid = c(20, 20))
+  range(surf3$data$trend)
 }
-# Example 3: genotype random
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) {
-      m <- mixed_spatial_field(s, "yield", "genotype", "col", "row", random = ~block, 
-          genotype_as_random = TRUE)
-      mixed_spatial_surface(m, c(25, 25))
-  }
 }
+\references{
+Rodriguez-Alvarez, M. X., Boer, M. P., van Eeuwijk, F. A. and
+Eilers, P. H. C. (2018). Correcting for spatial heterogeneity in
+plant breeding experiments with P-splines. \emph{Spatial Statistics},
+23, 52--71. \doi{10.1016/j.spasta.2017.10.003}
 }

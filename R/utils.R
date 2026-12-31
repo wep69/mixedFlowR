@@ -1,18 +1,15 @@
 # Internal utilities -------------------------------------------------------
 .mf_need <- function(pkg, feature = NULL) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    what <- if (is.null(feature)) "this feature" else feature
-    stop(sprintf("Package '%s' is required for %s. Install it and retry.", pkg, what), call. = FALSE)
-  }
+  x <- .mf_dependency_probe(pkg,quiet=FALSE)
+  if(!x$usable) .mf_dependency_stop(x,feature)
   invisible(TRUE)
 }
 
 .mf_need_version <- function(pkg, min_version, feature = NULL) {
-  .mf_need(pkg, feature)
-  if (utils::packageVersion(pkg) < min_version) {
-    what <- if (is.null(feature)) "this feature" else feature
-    stop(sprintf("Package '%s' >= %s is required for %s; installed version is %s.", pkg, min_version, what, as.character(utils::packageVersion(pkg))), call. = FALSE)
-  }
+  declared <- .mf_minimum(pkg)
+  if(!is.null(declared) && utils::compareVersion(declared,min_version)>0L) min_version <- declared
+  x <- .mf_dependency_probe(pkg,minimum=min_version,quiet=FALSE)
+  if(!x$usable) .mf_dependency_stop(x,feature)
   invisible(TRUE)
 }
 
@@ -33,7 +30,10 @@
   args <- list(...)
   cl <- as.call(c(list(fun), stats::setNames(list(formula, quote(..mf_data)),
                                              c(formula_arg, data_arg)), args))
-  eval(cl, envir = env)
+  .mf_capture_fit({
+    if (identical(fun,quote(glmmTMB::glmmTMB))) .mf_check_tmb()
+    eval(cl, envir = env)
+  })
 }
 
 # A few legacy consumers (influence.ME) do not evaluate the model call at all:
@@ -59,25 +59,25 @@
 # duration of the call keeps that requirement explicit and local.
 .mf_with_attached <- function(pkgs, expr) {
   to_detach <- character(0)
-  for (p in pkgs) {
-    if (!requireNamespace(p, quietly = TRUE)) next
-    if (!paste0("package:", p) %in% search()) {
-      suppressPackageStartupMessages(attachNamespace(asNamespace(p)))
-      to_detach <- c(to_detach, p)
-    }
-  }
   on.exit({
     for (p in rev(to_detach)) {
       try(detach(paste0("package:", p), character.only = TRUE, unload = FALSE), silent = TRUE)
     }
   }, add = TRUE)
+  for (p in pkgs) {
+    .mf_need(p,"native formula evaluation")
+    if (!paste0("package:", p) %in% search()) {
+      suppressPackageStartupMessages(attachNamespace(asNamespace(p)))
+      to_detach <- c(to_detach, p)
+    }
+  }
   force(expr)
 }
 
 .mf_engine <- function(x) {
   if (inherits(x, "mixedflow_fit")) x$engine else {
     z <- class(x)
-    if (any(grepl("merMod", z))) "lme4" else if ("lme" %in% z || "nlme" %in% z) "nlme" else
+    if ("rlmerMod" %in% z) "robustlmm" else if (any(grepl("merMod", z))) "lme4" else if ("lme" %in% z || "nlme" %in% z) "nlme" else
       if ("glmmTMB" %in% z) "glmmTMB" else if ("rlmerMod" %in% z) "robustlmm" else
         if ("gamlss" %in% z) "gamlss" else if ("brmsfit" %in% z) "brms" else if ("SpATS" %in% z) "SpATS" else
           if (any(c("mmer", "mmes") %in% z)) "sommer" else "unknown"
@@ -85,9 +85,17 @@
 }
 
 .mf_wrap <- function(model, engine, call = NULL, data = NULL, design = NULL, specification = list(), warnings = character()) {
+  captured <- attr(model,"mixedflow_fit_warnings",exact=TRUE)
+  attr(model,"mixedflow_fit_warnings") <- NULL
+  parts <- if (inherits(model, "glmmTMB")) .mf_glmm_parts(model) else NULL
+  if (!is.null(parts) && is.null(specification$parts))
+    specification$parts <- parts
   structure(list(call = call, engine = engine, model = model, data = data, design = design,
-                 specification = specification, warnings = warnings,
-                 audit = list(timestamp = as.character(Sys.time()), engine = engine)),
+                 specification = specification, parts = parts,
+                 warnings = unique(c(warnings,captured)),
+                 audit = list(timestamp = as.character(Sys.time()), engine = engine, sample = .mf_sample(model),
+                   provenance=.mf_provenance(model,engine),
+                   warning_capture=if(is.null(captured)) "not_verified" else "fit_warnings_captured")),
             class = "mixedflow_fit")
 }
 
@@ -173,8 +181,19 @@
     return(data.frame(term = names(est), estimate = unname(est), std.error = unname(se), row.names = NULL))
   }
   if (eng == "glmmTMB") {
-    ss <- summary(m)$coefficients$cond
-    return(data.frame(term = rownames(ss), estimate = ss[,1], std.error = ss[,2], statistic = ss[,3], p.value = ss[,4], row.names = NULL))
+    # All fitted parts travel with the table: conditional, zero-inflation
+    # and dispersion coefficients are never silently dropped. `part`
+    # names the submodel each row belongs to; a conditional-only reading
+    # of a zero-inflated fit would misstate the model.
+    co <- summary(m)$coefficients
+    rows <- lapply(intersect(c("cond", "zi", "disp"), names(co)), function(k) {
+      ss <- co[[k]]
+      if (is.null(ss) || !nrow(ss)) return(NULL)
+      data.frame(part = k, term = rownames(ss), estimate = ss[,1],
+                 std.error = ss[,2], statistic = ss[,3], p.value = ss[,4],
+                 row.names = NULL)
+    })
+    return(do.call(rbind, rows))
   }
   if (eng == "robustlmm") {
     est <- lme4::fixef(m); vc <- as.matrix(stats::vcov(m)); se <- sqrt(diag(vc))
@@ -197,7 +216,16 @@
   if (eng == "nlme") {
     x <- nlme::VarCorr(m); return(data.frame(component = rownames(x), x, row.names = NULL, check.names = FALSE))
   }
-  if (eng == "glmmTMB") return(as.data.frame(glmmTMB::VarCorr(m)$cond))
+  if (eng == "glmmTMB") {
+    vc <- glmmTMB::VarCorr(m)
+    rows <- lapply(intersect(c("cond", "zi", "disp"), names(vc)), function(k) {
+      if (!length(vc[[k]])) return(NULL)
+      z <- as.data.frame(vc[[k]]); z$part <- k; z
+    })
+    rows <- Filter(Negate(is.null), rows)
+    if (!length(rows)) return(data.frame())
+    return(do.call(rbind, rows))
+  }
   if (eng == "sommer") return(as.data.frame(summary(m)$varcomp))
   data.frame()
 }
@@ -247,6 +275,9 @@
     .mf_need_version("lme4", "2.0-1", "structured covariance terms")
     environment(f) <- asNamespace("lme4")
   }
-  if (engine == "glmmTMB") environment(f) <- asNamespace("glmmTMB")
+  if (engine == "glmmTMB") {
+    .mf_need("glmmTMB","structured covariance terms")
+    environment(f) <- asNamespace("glmmTMB")
+  }
   f
 }

@@ -1,5 +1,7 @@
 # Local Validation of mixedFlowR on Windows
 
+**10E update:** use `tools/validate_release.py` and the integrated procedure in `audit/VALIDACAO_INTEGRADA_10E.md` for the complete candidate. The older procedures below remain historical/individual diagnostics; they are not an integrated release verdict.
+
 This procedure is intentionally detailed because the distributed source snapshot was built in an environment without R. A package should not be called validated until these steps have been executed locally and the resulting logs have been inspected.
 
 ## 1. Install the R toolchain
@@ -88,13 +90,9 @@ testthat::test_file("tests/testthat/test-gamlss-bayes-specialized.R")
 
 A skipped test is not a passed test. If `brms`, `SpATS`, `sommer` or another optional engine is missing, document that branch as unvalidated on that machine.
 
-## 7. Render the vignettes
+## 7. Render the vignettes and build the documentation site
 
-```r
-pkgdown::build_articles("D:/temp/mixedFlowR")  # optional if pkgdown is installed
-```
-
-or build/install the package with vignettes enabled. Verify all equations, tables, plots, citations and code chunks visually.
+Follow `audit/VALIDACAO_DOCUMENTACAO_10C.md` in a disposable copy. Install pkgdown separately and ensure Pandoc is available. Run `Rscript --vanilla tools/validate_documentation.R .` and `R CMD build .` without `--no-build-vignettes`, then archive logs and review the generated manual and all 30 articles. Rendering and visual approval remain separate from numerical validation.
 
 ## 8. Run the frozen simulation battery
 
@@ -156,3 +154,14 @@ Do not release or claim full validation unless all of the following are document
 - graphical files visually inspected;
 - reference metadata rechecked;
 - package version, R version and dependency versions archived.
+
+## Consolidated candidate runner for 0.1.0.9048
+
+The earlier aggregate runner is historical. From the extracted source directory, use the isolated Python runner (R and Rscript must be on PATH):
+
+```powershell
+python tools/validate_snapshot.py --source . --out ../mixedFlowR-pilot --replicates 10 --bootstrap-replicates 24
+python tools/validate_snapshot.py --source . --out ../mixedFlowR-full --replicates 5000 --bootstrap-replicates 999
+```
+
+Use new output directories. The pilot is for debugging only. The full run can be computationally demanding because bootstrap is nested. The runner never approves release. Inspect execution.json, all step logs, each scenario replicate ledger and summary, simulation_gate_triage.csv and audit/simulation_scope_10A.csv. Missing dependencies or unverified convergence are not passes. Correct failures, add regression tests and validate a new snapshot before any promotion. Do not replace the historical baseline commit with an invented current commit; the manifest identifies the candidate source snapshot.

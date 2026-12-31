@@ -28,20 +28,47 @@ A \code{mixedflow_fit}.
 Fit a random regression curve
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: linear random regression
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_curve("height", 
-      "time", d, "subject", 1, "treatment")
+# Example 1: linear random intercept and slope, treatment fixed
+library(mixedFlowR)
+set.seed(401)
+d1 <- expand.grid(subject = factor(1:36), time = 0:5)
+d1$trt <- factor(ifelse(as.integer(d1$subject) <= 18, "a", "b"))
+d1$height <- 10 + rnorm(36, 0, 1.5)[d1$subject] +
+  (1.8 + rnorm(36, 0, 0.4)[d1$subject]) * d1$time +
+  2.5 * (d1$trt == "b") + rnorm(nrow(d1), 0, 0.8)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_random_curve("height", "time", d1, "subject", 1, "trt")
 }
-# Example 2: quadratic trajectory
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_curve("height", 
-      "time", d, "subject", 2, "treatment")
+# Example 2: quadratic trajectory, time centred at flowering
+library(mixedFlowR)
+set.seed(411)
+d2 <- expand.grid(subject = factor(1:36), time = -3:3)
+d2$trt <- factor(ifelse(as.integer(d2$subject) <= 18, "a", "b"))
+d2$height <- 22 + rnorm(36, 0, 1.5)[d2$subject] +
+  (2.2 + rnorm(36, 0, 0.35)[d2$subject]) * d2$time +
+  (-0.35 + rnorm(36, 0, 0.06)[d2$subject]) * d2$time^2 +
+  2 * (d2$trt == "b") + rnorm(nrow(d2), 0, 0.7)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_random_curve("height", "time", d2, "subject", 2, "trt")
 }
-# Example 3: trajectory only
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_random_curve("height", 
-      "time", d, "subject", 1)
+# Example 3: genotype curves over thermal time, no extra fixed term
+library(mixedFlowR)
+set.seed(421)
+d3 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:20)),
+                  tt = c(0, 2, 4, 6, 8))
+d3$lai <- 0.5 + rnorm(20, 0, 0.2)[d3$genotype] +
+  (0.4 + rnorm(20, 0, 0.08)[d3$genotype]) * d3$tt +
+  rnorm(nrow(d3), 0, 0.15)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_random_curve("lai", "tt", d3, "genotype", 1)
 }
+}
+\references{
+Kirkpatrick, M., Lofsvold, D. and Bulmer, M. (1990). Analysis of
+the inheritance, selection and evolution of growth trajectories.
+\emph{Genetics}, 124(4), 979--993. \doi{10.1093/genetics/124.4.979}
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

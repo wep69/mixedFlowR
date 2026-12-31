@@ -18,33 +18,46 @@ Matched fixed-effect estimates and shifts.
 Compare classical and robust mixed-model estimates
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: explicit pair
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("robustlmm", 
-      quietly = TRUE)) {
-      a <- mixed_fit(height ~ time + (1 | subject), d)
-      b <- mixed_robust(height ~ time + (1 | subject), d)
-      mixed_compare_robust(a, b)
-  }
+# Example 1: classical-robust pair (requires robustlmm)
+\dontrun{
+library(mixedFlowR)
+set.seed(191)
+d1 <- expand.grid(subject = factor(1:24), time = 0:3)
+d1$y <- 10 + 0.5 * d1$time + rnorm(24, 0, 0.8)[d1$subject] +
+  rnorm(nrow(d1), 0, 0.6)
+a1 <- mixed_fit(y ~ time + (1 | subject), d1)
+b1 <- mixed_robust(y ~ time + (1 | subject), d1)
+mixed_compare_robust(a1, b1)
 }
-# Example 2: automatic robust refit from a stored mixedFlowR fit
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("robustlmm", 
-      quietly = TRUE)) {
-      a <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_compare_robust(a)
-  }
+# Example 2: automatic robust refit (requires robustlmm)
+\dontrun{
+library(mixedFlowR)
+set.seed(192)
+d2 <- expand.grid(subject = factor(1:24), time = 0:3)
+d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+d2$y <- 10 + 0.5 * d2$time + (d2$treatment == "b") +
+  rnorm(24, 0, 0.8)[d2$subject] + rnorm(nrow(d2), 0, 0.6)
+a2 <- mixed_fit(y ~ treatment * time + (1 | subject), d2)
+mixed_compare_robust(a2)
 }
-# Example 3: contaminated model
-dc <- d
-dc$height[1] <- dc$height[1] + 25
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("robustlmm", 
-      quietly = TRUE)) {
-      a <- mixed_fit(height ~ time + (1 | subject), dc)
-      b <- mixed_robust(height ~ time + (1 | subject), dc)
-      mixed_compare_robust(a, b)
-  }
+# Example 3: contaminated data (requires robustlmm)
+\dontrun{
+library(mixedFlowR)
+set.seed(193)
+d3 <- expand.grid(subject = factor(1:24), time = 0:3)
+d3$y <- 10 + 0.5 * d3$time + rnorm(24, 0, 0.8)[d3$subject] +
+  rnorm(nrow(d3), 0, 0.6)
+d3$y[1] <- d3$y[1] + 25
+a3 <- mixed_fit(y ~ time + (1 | subject), d3)
+b3 <- mixed_robust(y ~ time + (1 | subject), d3)
+mixed_compare_robust(a3, b3)
 }
+}
+\references{
+Koller, M. (2016). robustlmm: an R package for robust estimation
+of linear mixed-effects models. \emph{Journal of Statistical Software},
+75(6), 1--24.
+
+Huber, P. J. and Ronchetti, E. M. (2009). \emph{Robust Statistics},
+2nd edition. Wiley, Hoboken.
 }

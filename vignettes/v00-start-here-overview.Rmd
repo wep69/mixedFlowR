@@ -1,12 +1,12 @@
 ---
-title: "Start Here: Complete mixedFlowR Workflow Overview"
+title: "Start Here - Complete mixedFlowR Workflow Overview"
 author: "mixedFlowR tutorial series"
 output:
   rmarkdown::html_vignette:
     toc: true
     number_sections: false
 vignette: >
-  %\VignetteIndexEntry{Start Here: Complete mixedFlowR Workflow Overview}
+  %\VignetteIndexEntry{Start Here - Complete mixedFlowR Workflow Overview}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -1789,8 +1789,8 @@ if (
   requireNamespace("pbkrtest", quietly = TRUE)
 ) {
   mixed_compare(
-    kr_small,
-    kr_large,
+    m0,
+    m1,
     method = "parametric-bootstrap",
     nsim   = 1999,
     seed   = 260818
@@ -2447,6 +2447,13 @@ After this tutorial, use the focused package material in approximately this orde
 19. `v19-complete-agronomic-workflow.Rmd`
 20. `v20-api-example-catalog.Rmd`
 
+**Extensions to the five instructional blocks**
+
+- Block 2: `v21-multidimensional-covariance.Rmd`.
+- Block 3: `v22-factorial-contrast-families.Rmd`, `v26-hierarchical-bootstrap.Rmd`, `v27-bootstrap-stability.Rmd`.
+- Block 4: `v23-factorial-figures-fdr.Rmd`, `v24-forest-plots.Rmd`, `v25-publication-tables.Rmd`.
+- Block 5: `v28-multiple-responses.Rmd`, `v29-audited-release-guide.Rmd`.
+
 ---
 
 # Appendix A. Complete 70-block registry
@@ -2639,7 +2646,7 @@ For an advanced user, the sequence becomes:
 
 The 70 blocks are therefore not 70 unrelated tools. They form one progressive analysis grammar. The purpose of `mixedFlowR` is to keep that grammar visible while allowing the analyst to move from a textbook split-plot to modern hierarchical, distributional, Bayesian, spatial, and multi-environment models without disconnecting the analysis from the experimental design.
 
-# Where to go next: the five instructional blocks
+# Where to go next in the five instructional blocks
 
 **Block 1 - Foundations and core mixed models**
 
@@ -2675,6 +2682,13 @@ The 70 blocks are therefore not 70 unrelated tools. They form one progressive an
 18. `v18-validation-reproducibility.Rmd`
 19. `v19-complete-agronomic-workflow.Rmd`
 20. `v20-api-example-catalog.Rmd`
+
+**Extensions to the five instructional blocks**
+
+- Block 2: `v21-multidimensional-covariance.Rmd`.
+- Block 3: `v22-factorial-contrast-families.Rmd`, `v26-hierarchical-bootstrap.Rmd`, `v27-bootstrap-stability.Rmd`.
+- Block 4: `v23-factorial-figures-fdr.Rmd`, `v24-forest-plots.Rmd`, `v25-publication-tables.Rmd`.
+- Block 5: `v28-multiple-responses.Rmd`, `v29-audited-release-guide.Rmd`.
 
 This overview explains the architecture before the modules are studied.
 `v19-complete-agronomic-workflow.Rmd` is the capstone case study that integrates

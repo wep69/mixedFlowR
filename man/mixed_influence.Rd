@@ -20,28 +20,42 @@ Native influence object when supported, otherwise a residual sensitivity screen.
 Influence diagnostics for grouped mixed models
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: subject deletion diagnostics
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("influence.ME", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_influence(m, "subject")
-  }
+# Scenario 1: subject deletion diagnostics via influence.ME (if installed)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("influence.ME", quietly = TRUE)) {
+  d1 <- mixed_data("longitudinal")
+  m1 <- mixed_fit(height ~ treatment * time + (1 | subject), d1)
+  mixed_influence(m1, "subject")
 }
-# Example 2: treatment model
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("influence.ME", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_influence(m, "subject")
-  }
+# Scenario 2: nlme fit, residual sensitivity screen by subject
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  d2 <- mixed_data("longitudinal")
+  m2 <- mixed_fit(height ~ treatment * time, d2, engine = "nlme",
+                  random = ~1 | subject)
+  head(mixed_influence(m2, "subject"))
 }
-# Example 3: robust residual fallback
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) {
-      m <- mixed_robust(height ~ time + (1 | subject), d)
-      mixed_influence(m, "subject")
-  }
+# Scenario 3: glmmTMB counts with one contaminated plot
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(401)
+  d3 <- expand.grid(plot = factor(1:20), trt = factor(c("a", "b")))
+  d3$count <- rpois(nrow(d3), exp(1 + 0.5 * (d3$trt == "b") +
+                                    rnorm(20, 0, 0.4)[d3$plot]))
+  d3$count[d3$plot == "1"] <- d3$count[d3$plot == "1"] + 25
+  m3 <- mixed_fit(count ~ trt + (1 | plot), d3, family = poisson(),
+                  engine = "glmmTMB")
+  head(mixed_influence(m3, "plot"))
 }
+}
+\references{
+Nieuwenhuis, R., te Grotenhuis, M. and Pelzer, B.
+(2012). influence.ME: tools for detecting influential data in
+mixed effects models. \emph{The R Journal}, 4(2), 38--47.
+\doi{10.32614/RJ-2012-011}
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
 }

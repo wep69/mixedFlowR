@@ -1,0 +1,389 @@
+function,source,source_formals,rd_formals,missing_roxygen_params,missing_rd_params,lexical_formals_match
+compare_legacy_mixed,R/legacy.R,"data,response,block,whole,sub,REML=TRUE","data, response, block, whole, sub, REML = TRUE",,,True
+fit_legacy_splitplot,R/legacy.R,"data, response, block, whole, sub","data, response, block, whole, sub",,,True
+fit_legacy_splitsplit,R/legacy.R,"data,response,block,whole,sub,subsub","data, response, block, whole, sub, subsub",,,True
+fit_legacy_stripplot,R/legacy.R,"data,response,block,strip_a,strip_b","data, response, block, strip_a, strip_b",,,True
+mixed_anova,R/inference.R,"object,ddf=c(""Satterthwaite"",""Kenward-Roger"",""backend"",""asymptotic"",""nlme-marginal"",""nlme-sequential""),type=3,design_check=c(""warn"",""error"")","
+  object,
+  ddf = c(""Satterthwaite"", ""Kenward-Roger"", ""backend"", ""asymptotic"",
+    ""nlme-marginal"", ""nlme-sequential""),
+  type = 3,
+  design_check = c(""warn"", ""error"")
+",,,True
+mixed_ar1,R/covariance.R,"data,response,fixed,time,group,engine=c(""nlme"",""lme4"",""glmmTMB""),family=stats::gaussian(),...,random=NULL,REML=NULL,correlation_group=NULL","
+  data,
+  response,
+  fixed,
+  time,
+  group,
+  engine = c(""nlme"", ""lme4"", ""glmmTMB""),
+  family = stats::gaussian(),
+  ...,
+  random = NULL,
+  REML = NULL,
+  correlation_group = NULL
+",,,True
+mixed_balance,R/design.R,"data, factors","data, factors",,,True
+mixed_batch,R/batch.R,"data,responses,formula,design,terms,factors=NULL,fit_args=list(),anova_args=list(ddf=""Satterthwaite"",type=3),cld_args=list(),response_args=list(),fixed_ddf=""auto"",adjust_across=c(""BY"",""BH"",""holm"",""bonferroni""),family_scope=c(""global"",""term""),alpha=.05,level=.95,allow_unknown=FALSE,allow_singular=FALSE,parallel=c(""no"",""snow""),ncpus=1L,seed=123L","data, responses, formula, design, terms, factors = NULL,
+  fit_args = list(), anova_args = list(ddf = ""Satterthwaite"", type = 3),
+  cld_args = list(), response_args = list(), fixed_ddf = ""auto"",
+  adjust_across = c(""BY"", ""BH"", ""holm"", ""bonferroni""),
+  family_scope = c(""global"", ""term""), alpha = 0.05, level = 0.95,
+  allow_unknown = FALSE, allow_singular = FALSE, parallel = c(""no"", ""snow""),
+  ncpus = 1L, seed = 123L",,,True
+mixed_batch_plot,R/batch.R,"object,type=c(""significance"",""forest""),language=c(""pt"",""en""),file=NULL,width=18,height=16,units=""cm"",dpi=600","object, type = c(""significance"", ""forest""),
+  language = c(""pt"", ""en""), file = NULL, width = 18, height = 16,
+  units = ""cm"", dpi = 600",,,True
+mixed_batch_table,R/batch.R,"object,component=c(""tests"",""ledger"",""factorial"",""fixed""),layout=c(""long"",""wide""),format=c(""data.frame"",""excel""),file=NULL,overwrite=FALSE,language=c(""pt"",""en"")","object, component = c(""tests"", ""ledger"", ""factorial"", ""fixed""),
+  layout = c(""long"", ""wide""), format = c(""data.frame"", ""excel""),
+  file = NULL, overwrite = FALSE, language = c(""pt"", ""en"")",,,True
+mixed_bayes,R/bayes.R,"formula,data,family=stats::gaussian(),prior=NULL,chains=4,iter=2000,backend=NULL,seed=123,...","
+  formula,
+  data,
+  family = stats::gaussian(),
+  prior = NULL,
+  chains = 4,
+  iter = 2000,
+  backend = NULL,
+  seed = 123,
+  ...
+",,,True
+mixed_beta,R/glmm.R,"formula,data,link=""logit"",...","formula, data, link = ""logit"", ...",,,True
+mixed_binomial,R/glmm.R,"data,successes,failures,fixed,group,engine=""lme4"",...","data, successes, failures, fixed, group, engine = ""lme4"", ...",,,True
+mixed_blocks,R/package-info.R,module=NULL,module = NULL,,,True
+mixed_blup,R/core-fit.R,"object,group=NULL,format=c(""native"",""table""),level=.95,design_check=c(""warn"",""error"")","object, group = NULL, format = c(""native"", ""table""),
+  level = 0.95, design_check = c(""warn"", ""error"")",,,True
+mixed_boot,R/bootstrap.R,"object,statistic=c(""fixed"",""variance"",""covariance"",""vpc"",""icc"",""emmeans"",""contrast"",""probability"",""blup"",""letter_stability""),B=999,method=c(""parametric"",""wild""),interval=c(""percentile"",""BCa""),level=.95,cluster=NULL,seed=123,...,
+                       specs=NULL,by=NULL,contrast_method=NULL,emm_args=list(),scale=c(""link"",""response""),shared_groups=NULL,min_valid=.95,design_check=c(""warn"",""error""),
+                       factors=NULL,adjust=""tukey"",alpha=.05,ddf=""auto"",test_scale=c(""link"",""response"")","
+  object,
+  statistic = c(""fixed"", ""variance"", ""covariance"", ""vpc"", ""icc"", ""emmeans"", ""contrast"", ""probability"", ""blup"", ""letter_stability""),
+  B = 999,
+  method = c(""parametric"", ""wild""),
+  interval = c(""percentile"", ""BCa""),
+  level = 0.95,
+  cluster = NULL,
+  seed = 123,
+  ...,
+  specs = NULL,
+  by = NULL,
+  contrast_method = NULL,
+  emm_args = list(),
+  scale = c(""link"", ""response""),
+  shared_groups = NULL,
+  min_valid = 0.95,
+  design_check = c(""warn"", ""error""),
+  factors = NULL,
+  adjust = ""tukey"",
+  alpha = 0.05,
+  ddf = ""auto"",
+  test_scale = c(""link"", ""response"")
+",,,True
+mixed_boot_fixed,R/bootstrap.R,"object,...","object, ...",,,True
+mixed_boot_predict,R/bootstrap.R,"object,newdata,B=999,level=.95,re.form=NA,seed=123,...,
+                               scale=c(""link"",""response""),min_valid=.95,design_check=c(""warn"",""error"")","
+  object,
+  newdata,
+  B = 999,
+  level = 0.95,
+  re.form = NA,
+  seed = 123,
+  ...,
+  scale = c(""link"", ""response""),
+  min_valid = 0.95,
+  design_check = c(""warn"", ""error"")
+",,,True
+mixed_boot_variance,R/bootstrap.R,"object,...","object, ...",,,True
+mixed_capabilities,R/package-info.R,,,,,True
+mixed_car1,R/covariance.R,"data,response,fixed,time,group,...,random=NULL,REML=TRUE,correlation_group=NULL","data, response, fixed, time, group, ..., random = NULL, REML = TRUE, correlation_group = NULL",,,True
+mixed_cld,R/inference.R,"object,specs=NULL,adjust=""tukey"",alpha=.05,...,factors=NULL,
+                      design_check=c(""error"",""warn""),ddf=""auto"",scale=c(""link"",""response""),
+                      test_scale=c(""link"",""response""),level=.95,emm_args=list()","object, specs = NULL, adjust = ""tukey"", alpha = 0.05, ...,
+  factors = NULL, design_check = c(""error"", ""warn""), ddf = ""auto"",
+  scale = c(""link"", ""response""), test_scale = c(""link"", ""response""),
+  level = 0.95, emm_args = list()",,,True
+mixed_compare,R/diagnostics.R,"...,method=c(""auto"",""information"",""LRT"",""Kenward-Roger"",""parametric-bootstrap"",""exact-RLRT"",""covariance-information""),nsim=999,seed=123,design_check=c(""warn"",""error"")","
+  ...,
+  method = c(""auto"", ""information"", ""LRT"", ""Kenward-Roger"", ""parametric-bootstrap"", ""exact-RLRT"", ""covariance-information""),
+  nsim = 999,
+  seed = 123,
+  design_check = c(""warn"", ""error"")
+",,,True
+mixed_compare_robust,R/robust.R,"classical,robust=NULL","classical, robust = NULL",,,True
+mixed_contamination,R/robust.R,"object,cluster=NULL,threshold=2.5","object, cluster = NULL, threshold = 2.5",,,True
+mixed_contrasts,R/inference.R,"object,specs=NULL,method=""pairwise"",adjust=""tukey"",...,
+                            factor=NULL,by=character(),control=NULL,ddf=""auto"",
+                            test_scale=c(""link"",""response""),alpha=.05,level=.95,
+                            emm_args=list(),seed=123,family_scope=c(""within"",""pooled"")","
+  object,
+  specs = NULL,
+  method = ""pairwise"",
+  adjust = ""tukey"",
+  ...,
+  factor = NULL,
+  by = character(),
+  control = NULL,
+  ddf = ""auto"",
+  test_scale = c(""link"", ""response""),
+  alpha = 0.05,
+  level = 0.95,
+  emm_args = list(),
+  seed = 123,
+  family_scope = c(""within"", ""pooled"")
+",,,True
+mixed_count,R/glmm.R,"formula,data,family=c(""nbinom2"",""nbinom1"",""poisson""),engine=NULL,...","
+  formula,
+  data,
+  family = c(""nbinom2"", ""nbinom1"", ""poisson""),
+  engine = NULL,
+  ...
+",,,True
+mixed_covariance,R/covariance.R,"type=c(""ar1"",""car1"",""cs"",""arma"",""toep"",""us"",""diag"",""ou"",""exp"",""gau"",""mat""), time=NULL, group=NULL, spatial=NULL","
+  type = c(""ar1"", ""car1"", ""cs"", ""arma"", ""toep"", ""us"", ""diag"", ""ou"", ""exp"", ""gau"", ""mat""),
+  time = NULL,
+  group = NULL,
+  spatial = NULL
+",,,True
+mixed_covariance_compare,R/covariance.R,...,...,,,True
+mixed_covariance_plot,R/covariance.R,"object,group=NULL,correlation=TRUE","object, group = NULL, correlation = TRUE",,,True
+mixed_crossed,R/core-fit.R,"data,response,fixed,groups,...","data, response, fixed, groups, ...",,,True
+mixed_curve,R/inference.R,"object,variable,values,by=NULL,type=""response"",...","object, variable, values, by = NULL, type = ""response"", ...",,,True
+mixed_data,R/data.R,"name = c(""splitplot"", ""longitudinal"", ""counts"", ""binomial"", ""beta"", ""spatial"", ""met"", ""growth"", ""dose_response"")","
+  name = c(""splitplot"", ""longitudinal"", ""counts"", ""binomial"", ""beta"", ""spatial"", ""met"",
+    ""growth"", ""dose_response"")
+",,,True
+mixed_design_audit,R/design.R,"data, response, block=NULL, whole=NULL, sub=NULL, subject=NULL, time=NULL, randomization=NULL, repeat_axes=NULL, axis_types=NULL, measurement_id=NULL, unit_strata=NULL","
+  data,
+  response,
+  block = NULL,
+  whole = NULL,
+  sub = NULL,
+  subject = NULL,
+  time = NULL,
+  randomization = NULL,
+  repeat_axes = NULL,
+  axis_types = NULL,
+  measurement_id = NULL,
+  unit_strata = NULL
+",,,True
+mixed_diagnose,R/diagnostics.R,"object,simulate=FALSE,nsim=250,covariance=FALSE,max_dim=200L","object, simulate = FALSE, nsim = 250, covariance = FALSE, max_dim = 200L",,,True
+mixed_dose_response,R/nonlinear.R,"data,response,dose,group,start=NULL,...","data, response, dose, group, start = NULL, ...",,,True
+mixed_emmeans,R/inference.R,"object,specs,...","object, specs, ...",,,True
+mixed_fit,R/core-fit.R,"formula, data, family=stats::gaussian(), engine=c(""auto"",""lme4"",""nlme"",""glmmTMB""), random=NULL,
+                      correlation=NULL, weights=NULL, REML=TRUE, ziformula=~0, dispformula=~1, ..., design=NULL, design_action=c(""warn"",""error"")","
+  formula,
+  data,
+  family = stats::gaussian(),
+  engine = c(""auto"", ""lme4"", ""nlme"", ""glmmTMB""),
+  random = NULL,
+  correlation = NULL,
+  weights = NULL,
+  REML = TRUE,
+  ziformula = ~0,
+  dispformula = ~1,
+  ...,
+  design = NULL,
+  design_action = c(""warn"", ""error"")
+",,,True
+mixed_gamlss,R/gamlss.R,"formula,data,family=""NO"",sigma.formula=~1,nu.formula=~1,tau.formula=~1,random=NULL,re_random=NULL,correlation=NULL,...","
+  formula,
+  data,
+  family = ""NO"",
+  sigma.formula = ~1,
+  nu.formula = ~1,
+  tau.formula = ~1,
+  random = NULL,
+  re_random = NULL,
+  correlation = NULL,
+  ...
+",,,True
+mixed_gamlss_diagnose,R/gamlss.R,object,object,,,True
+mixed_gamlss_parameters,R/gamlss.R,"object,parameters=c(""mu"",""sigma"",""nu"",""tau"")","object, parameters = c(""mu"", ""sigma"", ""nu"", ""tau"")",,,True
+mixed_gamlss_quantiles,R/gamlss.R,"object,probs=c(.025,.5,.975)","object, probs = c(0.025, 0.5, 0.975)",,,True
+mixed_gamlss_select,R/gamlss.R,"...,k=2","..., k = 2",,,True
+mixed_glmm,R/glmm.R,"formula,data,family,engine=c(""lme4"",""glmmTMB""),...","formula, data, family, engine = c(""lme4"", ""glmmTMB""), ...",,,True
+mixed_growth,R/nonlinear.R,"data,response,time,group,model=c(""logistic"",""gompertz""),start=NULL,...","
+  data,
+  response,
+  time,
+  group,
+  model = c(""logistic"", ""gompertz""),
+  start = NULL,
+  ...
+",,,True
+mixed_gxe,R/agronomy.R,"data,response,genotype,environment,model=c(""fa"",""diagonal"",""unstructured""),nPC=2,...","
+  data,
+  response,
+  genotype,
+  environment,
+  model = c(""fa"", ""diagonal"", ""unstructured""),
+  nPC = 2,
+  ...
+",,,True
+mixed_heterogeneity,R/covariance.R,"formula,data,random=NULL,variance_group=NULL,correlation=NULL,...,
+                               variance_function=NULL,engine=c(""nlme"",""glmmTMB""),dispformula=NULL,
+                               family=stats::gaussian(),REML=NULL,method=NULL","formula, data, random = NULL, variance_group = NULL,
+  correlation = NULL, ..., variance_function = NULL,
+  engine = c(""nlme"", ""glmmTMB""), dispformula = NULL,
+  family = stats::gaussian(), REML = NULL, method = NULL",,,True
+mixed_hierarchy,R/design.R,"data, block=NULL, whole=NULL, sub=NULL, subject=NULL, time=NULL","
+  data,
+  block = NULL,
+  whole = NULL,
+  sub = NULL,
+  subject = NULL,
+  time = NULL
+",,,True
+mixed_influence,R/diagnostics.R,"object,group,...","object, group, ...",,,True
+mixed_loo,R/bayes.R,"object,...","object, ...",,,True
+mixed_met,R/agronomy.R,"fixed,random,data,rcov=~units,solver=c(""mmes"",""mmer""),...","fixed, random, data, rcov = ~units, solver = c(""mmes"", ""mmer""), ...",,,True
+mixed_nested,R/core-fit.R,"data,response,fixed,groups,...","data, response, fixed, groups, ...",,,True
+mixed_nonlinear,R/nonlinear.R,"model,data,engine=c(""nlme"",""lme4"",""brms""),fixed=NULL,random=NULL,groups=NULL,start=NULL,...","
+  model,
+  data,
+  engine = c(""nlme"", ""lme4"", ""brms""),
+  fixed = NULL,
+  random = NULL,
+  groups = NULL,
+  start = NULL,
+  ...
+",,,True
+mixed_optimum,R/inference.R,"object,variable,range,by=NULL,objective=c(""max"",""min""),n=201,...","
+  object,
+  variable,
+  range,
+  by = NULL,
+  objective = c(""max"", ""min""),
+  n = 201,
+  ...
+",,,True
+mixed_plot,R/communication.R,"object,type=c(""raw"",""residuals"",""fixed"",""random"",""curve"",""covariance"",""bootstrap"",""spatial"",""main"",""factorial"",""forest""),x=NULL,y=NULL,by=NULL,values=NULL,show_data=TRUE,file=NULL,width=7,height=5,dpi=600,...,units=""in"",background=NULL","
+  object,
+  type = c(""raw"", ""residuals"", ""fixed"", ""random"", ""curve"", ""covariance"", ""bootstrap"",
+    ""spatial"", ""main"", ""factorial"", ""forest""),
+  x = NULL,
+  y = NULL,
+  by = NULL,
+  values = NULL,
+  show_data = TRUE,
+  file = NULL,
+  width = 7,
+  height = 5,
+  dpi = 600,
+  ...,
+  units = ""in"",
+  background = NULL
+",,,True
+mixed_posterior,R/bayes.R,"object,variables=NULL","object, variables = NULL",,,True
+mixed_pp_check,R/bayes.R,"object,type=""dens_overlay"",ndraws=100,...","object, type = ""dens_overlay"", ndraws = 100, ...",,,True
+mixed_prior,R/bayes.R,"formula,data=NULL,family=stats::gaussian(),...","formula, data = NULL, family = stats::gaussian(), ...",,,True
+mixed_prior_predictive,R/bayes.R,"formula,data=NULL,family=stats::gaussian(),prior=NULL,chains=4,iter=1000,seed=123,...","
+  formula,
+  data = NULL,
+  family = stats::gaussian(),
+  prior = NULL,
+  chains = 4,
+  iter = 1000,
+  seed = 123,
+  ...
+",,,True
+mixed_pseudorep,R/design.R,"data, response, cluster=NULL, treatment=NULL, quiet=FALSE","
+  data,
+  response,
+  cluster = NULL,
+  treatment = NULL,
+  quiet = FALSE
+",,,True
+mixed_quantitative,R/inference.R,"data,response,quantitative,qualitative=NULL,group,degree=2,basis=c(""polynomial"",""linear"",""spline""),df=4,engine=""lme4"",...","
+  data,
+  response,
+  quantitative,
+  qualitative = NULL,
+  group,
+  degree = 2,
+  basis = c(""polynomial"", ""linear"", ""spline""),
+  df = 4,
+  engine = ""lme4"",
+  ...
+",,,True
+mixed_random_curve,R/nonlinear.R,"response,time,data,group,degree=1,fixed=""1"",...","response, time, data, group, degree = 1, fixed = ""1"", ...",,,True
+mixed_random_intercepts,R/core-fit.R,"data,response,fixed,group,engine=""lme4"",...","data, response, fixed, group, engine = ""lme4"", ...",,,True
+mixed_random_slopes,R/core-fit.R,"data,response,fixed,slope,group,correlated=TRUE,...","
+  data,
+  response,
+  fixed,
+  slope,
+  group,
+  correlated = TRUE,
+  ...
+",,,True
+mixed_report,R/communication.R,"object,file,title=""mixedFlowR analysis report""","object, file, title = ""mixedFlowR analysis report""",,,True
+mixed_robust,R/robust.R,"formula,data,...","formula, data, ...",,,True
+mixed_robust_influence,R/robust.R,"object,cluster=NULL","object, cluster = NULL",,,True
+mixed_robust_vcov,R/robust.R,"object,cluster,type=""CR2""","object, cluster, type = ""CR2""",,,True
+mixed_spatial_covariance,R/covariance.R,"data,response,fixed,x,y,structure=c(""exp"",""gau"",""mat""),family=stats::gaussian(),...,
+                                     group=NULL,engine=c(""glmmTMB"",""nlme""),random=NULL,correlation_group=NULL,
+                                     coordinate_scale=c(1,1),angle=0,nugget=FALSE,REML=NULL","data, response, fixed, x, y,
+  structure = c(""exp"", ""gau"", ""mat""), family = stats::gaussian(), ...,
+  group = NULL, engine = c(""glmmTMB"", ""nlme""), random = NULL,
+  correlation_group = NULL, coordinate_scale = c(1, 1), angle = 0,
+  nugget = FALSE, REML = NULL",,,True
+mixed_spatial_field,R/agronomy.R,"data,response,genotype,col,row,fixed=NULL,random=NULL,genotype_as_random=FALSE,nseg=c(6,6),...","
+  data,
+  response,
+  genotype,
+  col,
+  row,
+  fixed = NULL,
+  random = NULL,
+  genotype_as_random = FALSE,
+  nseg = c(6, 6),
+  ...
+",,,True
+mixed_spatial_surface,R/agronomy.R,"object,grid=c(50,50)","object, grid = c(50, 50)",,,True
+mixed_spatiotemporal,R/covariance.R,"data,response,fixed,time,group,structure=c(""ou"",""ar1""),family=stats::gaussian(),...,
+                                second_axis=NULL,axis_structures=NULL,random_groups=NULL,design=NULL,design_action=c(""warn"",""error""),REML=NULL,third_axis=NULL","data, response, fixed, time, group,
+  structure = c(""ou"", ""ar1""), family = stats::gaussian(), ...,
+  second_axis = NULL, axis_structures = NULL, random_groups = NULL,
+  design = NULL, design_action = c(""warn"", ""error""), REML = NULL, third_axis = NULL",,,True
+mixed_table,R/communication.R,"object,component=c(""fixed"",""random"",""anova"",""emmeans"",""bootstrap"",""diagnostics"",""comparison"",""factorial"",""contrasts"",""publication"",""intervals""),format=c(""data.frame"",""markdown"",""latex"",""html"",""flextable"",""word"",""excel""),digits=3,caption=NULL,...,language=c(""none"",""pt"",""en""),notes=TRUE,layout=c(""long"",""wide""),columns=NULL,file=NULL,overwrite=FALSE","
+  object,
+  component = c(""fixed"", ""random"", ""anova"", ""emmeans"", ""bootstrap"", ""diagnostics"",
+    ""comparison"", ""factorial"", ""contrasts"", ""publication"", ""intervals""),
+  format = c(""data.frame"", ""markdown"", ""latex"", ""html"", ""flextable"", ""word"", ""excel""),
+  digits = 3,
+  caption = NULL,
+  ...,
+  language = c(""none"", ""pt"", ""en""),
+  notes = TRUE,
+  layout = c(""long"", ""wide""),
+  columns = NULL,
+  file = NULL,
+  overwrite = FALSE
+",,,True
+mixed_temporal_grid,R/covariance.R,"data,time,by=NULL,n=100","data, time, by = NULL, n = 100",,,True
+mixed_toeplitz,R/covariance.R,"data,response,fixed,time,group,family=stats::gaussian(),...","
+  data,
+  response,
+  fixed,
+  time,
+  group,
+  family = stats::gaussian(),
+  ...
+",,,True
+mixed_tour,R/communication.R,"topic=c(""splitplot"",""random_effects"",""covariance"",""robust"",""gamlss"",""bayes"",""spatial"",""met""),run=FALSE","
+  topic = c(""splitplot"", ""random_effects"", ""covariance"", ""robust"", ""gamlss"", ""bayes"",
+    ""spatial"", ""met""),
+  run = FALSE
+",,,True
+mixed_trend,R/inference.R,"object,specs,var,...","object, specs, var, ...",,,True
+mixed_zero_inflated,R/glmm.R,"formula,data,family=NULL,ziformula=~1,dispformula=~1,...","
+  formula,
+  data,
+  family = NULL,
+  ziformula = ~1,
+  dispformula = ~1,
+  ...
+",,,True
+splitplot_anova,R/legacy.R,object,object,,,True
+splitplot_ems,R/legacy.R,"data, block, whole, sub","data, block, whole, sub",,,True

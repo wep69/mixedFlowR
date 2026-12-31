@@ -11,7 +11,7 @@ mixed_beta(formula, data, link = "logit", ...)
 
 \item{data}{Data frame.}
 
-\item{link}{Link function.}
+\item{link}{Link function: \code{logit}, \code{probit}, \code{cloglog} or \code{cauchit}.}
 
 \item{...}{Additional \code{glmmTMB} arguments.}
 }
@@ -21,21 +21,54 @@ A \code{mixedflow_fit}.
 \description{
 Fit a beta mixed model
 }
+\details{
+The response must lie strictly inside \verb{(0, 1)}; boundary
+values are refused rather than squeezed, because squeezing
+changes the estimand. Use an ordered-beta or zero/one-inflated
+model (via \code{glmmTMB} directly) when exact 0/1 values are real.
+Beta is a partial-support family for latent variance shares
+(declared in \verb{$parts}).
+}
 \examples{
-b<-mixed_data("beta")
-# Example 1: treatment beta mixed model
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_beta(severity ~ treatment + 
-      (1 | block), b)
+# Example 1: disease severity proportion in (0, 1), logit link
+library(mixedFlowR)
+set.seed(70)
+d1 <- expand.grid(block = factor(1:14), trt = factor(c("a", "b")))
+mu1 <- plogis(-0.8 + 0.9 * (d1$trt == "b") + rnorm(14, 0, 0.4)[d1$block])
+d1$severity <- rbeta(nrow(d1), mu1 * 12, (1 - mu1) * 12)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_beta(severity ~ trt + (1 | block), d1)
 }
-# Example 2: logit with plot grouping
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_beta(severity ~ treatment + 
-      (1 | plot), b, "logit")
+# Example 2: ground cover with a dose covariate, probit link
+library(mixedFlowR)
+set.seed(71)
+d2 <- expand.grid(plot = factor(1:30), dose = c(0, 1, 2))
+mu2 <- pnorm(-0.4 + 0.5 * d2$dose + rnorm(30, 0, 0.3)[d2$plot])
+d2$cover <- rbeta(nrow(d2), mu2 * 15, (1 - mu2) * 15)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_beta(cover ~ dose + (1 | plot), d2, "probit")
 }
-# Example 3: probit link
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_beta(severity ~ treatment + 
-      (1 | block), b, "probit")
+# Example 3: precision (dispersion) modelled by treatment
+library(mixedFlowR)
+set.seed(72)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+mu3 <- plogis(-0.5 + 0.7 * (d3$trt == "b") + rnorm(16, 0, 0.4)[d3$block])
+phi3 <- ifelse(d3$trt == "b", 6, 20)
+d3$severity <- rbeta(nrow(d3), mu3 * phi3, (1 - mu3) * phi3)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f3 <- mixed_beta(severity ~ trt + (1 | block), d3,
+                   dispformula = ~trt)
+  f3$parts$note
 }
+}
+\references{
+Ferrari, S. and Cribari-Neto, F. (2004). Beta regression for
+modelling rates and proportions. \emph{Journal of Applied Statistics},
+31(7), 799--815. \doi{10.1080/00949650412331287861}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
 }

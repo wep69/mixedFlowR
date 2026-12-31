@@ -4,7 +4,13 @@
 \alias{mixed_diagnose}
 \title{Diagnose a mixed-model fit}
 \usage{
-mixed_diagnose(object, simulate = FALSE, nsim = 250)
+mixed_diagnose(
+  object,
+  simulate = FALSE,
+  nsim = 250,
+  covariance = FALSE,
+  max_dim = 200L
+)
 }
 \arguments{
 \item{object}{Fitted model.}
@@ -12,36 +18,54 @@ mixed_diagnose(object, simulate = FALSE, nsim = 250)
 \item{simulate}{If TRUE and DHARMa supports the model, compute simulation-based residual diagnostics.}
 
 \item{nsim}{Number of DHARMa simulations.}
+
+\item{covariance}{If TRUE, request native residual covariance diagnostics for eligible nlme or sommer fits.}
+
+\item{max_dim}{Maximum covariance matrix dimension for the optional diagnostics.}
 }
 \value{
-A \code{mixedflow_diagnostics} list with convergence, singularity, residual data and optional simulation diagnostics.
+A \code{mixedflow_diagnostics} list with convergence, singularity, residual data and optional simulation diagnostics. Response residuals are aligned by observation ID when supported; otherwise \code{residual_status} and \code{residual_error} explain the unavailable result. Unknown convergence is NA.
 }
 \description{
 Diagnose a mixed-model fit
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: LMM diagnostics
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_diagnose(m)
-  }
+# Scenario 1: diagnostics for a nonlinear nlme growth fit
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  d1 <- mixed_data("growth")
+  m1 <- mixed_growth(d1, "biomass", "time", "plant", "logistic")
+  print(mixed_diagnose(m1))
 }
-# Example 2: random-slope singularity screen
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_random_slopes(d, "height", "time", "time", "subject")
-      mixed_diagnose(m)
-  }
+# Scenario 2: random-slope singularity screen (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(41)
+  d2 <- expand.grid(subject = factor(1:12), time = 0:4)
+  d2$y <- 5 + 0.4 * d2$time + rnorm(12, 0, 1)[d2$subject] +
+    rnorm(nrow(d2), 0, 0.4)
+  m2 <- mixed_fit(y ~ time + (time | subject), d2)
+  print(mixed_diagnose(m2))
 }
-# Example 3: simulation diagnostics for a count model
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE) && requireNamespace("DHARMa", 
-      quietly = TRUE)) {
-      c <- mixed_data("counts")
-      m <- mixed_count(count ~ treatment * time + (1 | plot), c, "nbinom2")
-      mixed_diagnose(m, simulate = TRUE, nsim = 50)
-  }
+# Scenario 3: simulation-based residuals for a glmmTMB count model
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE) &&
+    requireNamespace("DHARMa", quietly = TRUE)) {
+  set.seed(42)
+  d3 <- expand.grid(plot = factor(1:15), trt = factor(c("a", "b")))
+  d3$count <- rpois(nrow(d3), exp(1 + 0.5 * (d3$trt == "b") +
+                                    rnorm(15, 0, 0.4)[d3$plot]))
+  m3 <- mixed_count(count ~ trt + (1 | plot), d3, "poisson")
+  x3 <- mixed_diagnose(m3, simulate = TRUE, nsim = 50)
+  x3$converged
+  class(x3$simulation)
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects
+Models in S and S-PLUS}. Springer, New York.
 }

@@ -43,20 +43,49 @@ A \code{mixedflow_fit}.
 Fit a P-spline spatial field-trial model
 }
 \examples{
-s<-mixed_data("spatial")
-# Example 1: genotype fixed, blocks random
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) mixed_spatial_field(s, "yield", 
-      "genotype", "col", "row", random = ~block)
+# Example 1: absent SpATS is a clear error, never a substitute fit
+# (with SpATS installed, this same call fits the field model)
+library(mixedFlowR)
+set.seed(501)
+s1 <- expand.grid(col = 1:12, row = 1:8)
+s1$genotype <- factor(sample(rep(sprintf("G\%02d", 1:24), each = 4)))
+s1$block <- factor(rep(1:4, each = 24))
+s1$yield <- 40 + 0.4 * s1$col - 0.3 * s1$row +
+  rnorm(24, 0, 1.5)[s1$genotype] + rnorm(nrow(s1), 0, 1)
+tryCatch(mixed_spatial_field(s1, "yield", "genotype", "col", "row",
+                             random = ~block),
+         error = function(e) conditionMessage(e))
+# Example 2: genotype fixed, blocks random, P-spline spatial trend
+# (dontrun: needs the SpATS package)
+library(mixedFlowR)
+set.seed(502)
+s2 <- expand.grid(col = 1:12, row = 1:8)
+s2$genotype <- factor(sample(rep(sprintf("G\%02d", 1:24), each = 4)))
+s2$block <- factor(rep(1:4, each = 24))
+s2$yield <- 40 + 0.4 * s2$col - 0.3 * s2$row +
+  rnorm(24, 0, 1.5)[s2$genotype] + rnorm(nrow(s2), 0, 1)
+\dontrun{
+  mixed_spatial_field(s2, "yield", "genotype", "col", "row",
+                      random = ~block)
 }
-# Example 2: genotype random
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) mixed_spatial_field(s, "yield", 
-      "genotype", "col", "row", random = ~block, genotype_as_random = TRUE)
+# Example 3: genotype random, blocks fixed, finer spatial basis
+# (dontrun: needs the SpATS package)
+library(mixedFlowR)
+set.seed(503)
+s3 <- expand.grid(col = 1:16, row = 1:10)
+s3$genotype <- factor(sample(rep(sprintf("G\%02d", 1:40), each = 4)))
+s3$block <- factor(rep(1:4, each = 40))
+s3$yield <- 38 + 0.3 * s3$col + 0.2 * s3$row +
+  rnorm(40, 0, 2)[s3$genotype] + rnorm(nrow(s3), 0, 1)
+\dontrun{
+  mixed_spatial_field(s3, "yield", "genotype", "col", "row",
+                      fixed = ~block, genotype_as_random = TRUE,
+                      nseg = c(8, 10))
 }
-# Example 3: finer spatial basis
-\donttest{
-  if (requireNamespace("SpATS", quietly = TRUE)) mixed_spatial_field(s, "yield", 
-      "genotype", "col", "row", random = ~block, nseg = c(8, 10))
 }
+\references{
+Rodriguez-Alvarez, M. X., Boer, M. P., van Eeuwijk, F. A. and
+Eilers, P. H. C. (2018). Correcting for spatial heterogeneity in
+plant breeding experiments with P-splines. \emph{Spatial Statistics},
+23, 52--71. \doi{10.1016/j.spasta.2017.10.003}
 }

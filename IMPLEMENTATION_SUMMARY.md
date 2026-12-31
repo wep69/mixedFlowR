@@ -1,4 +1,6 @@
-# mixedFlowR 0.1.0.9000 Implementation Summary
+# Historical implementation summary for mixedFlowR 0.1.0.9000
+
+This record describes the original baseline. See NEWS.md and audit/RELATORIO_10C.md for the current candidate.
 
 ## Status
 

@@ -23,22 +23,60 @@ A \code{mixedflow_fit}.
 \description{
 Fit a generalized linear mixed model
 }
+\details{
+The fitted parts are declared in \verb{$parts}: for \code{glmmTMB}
+fits the conditional, zero-inflation and dispersion submodels
+(formulas, random groups, family/link) and the latent-variance
+support of the family. Families that only \code{glmmTMB} implements
+(negative binomial, beta, tweedie, truncated, ...) are refused
+with \code{engine = "lme4"} instead of failing inside the backend.
+Zero-inflation and dispersion formulas require \code{glmmTMB} (see
+\code{\link[=mixed_zero_inflated]{mixed_zero_inflated()}}).
+}
 \examples{
-c<-mixed_data("counts")
-# Example 1: Poisson GLMM
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_glmm(count ~ treatment * 
-      time + (1 | plot), c, poisson())
+# Example 1: Poisson GLMM via lme4 (own simulated data)
+library(mixedFlowR)
+set.seed(61)
+d1 <- expand.grid(plot = factor(1:20), trt = factor(c("a", "b")))
+d1$count <- rpois(nrow(d1), exp(1 + 0.5 * (d1$trt == "b") +
+                                rnorm(20, 0, 0.4)[d1$plot]))
+if (requireNamespace("lme4", quietly = TRUE)) {
+  mixed_glmm(count ~ trt + (1 | plot), d1, poisson())
 }
-# Example 2: binomial incidence
-b <- mixed_data("binomial")
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_glmm(cbind(diseased, healthy) ~ 
-      treatment + (1 | block), b, binomial())
+# Example 2: binomial incidence via glmmTMB, fitted parts declared
+library(mixedFlowR)
+set.seed(62)
+d2 <- expand.grid(block = factor(1:12), trt = factor(c("a", "b")))
+d2$total <- 30L
+d2$diseased <- rbinom(nrow(d2), d2$total,
+                      plogis(-1 + 0.8 * (d2$trt == "b") +
+                             rnorm(12, 0, 0.5)[d2$block]))
+d2$healthy <- d2$total - d2$diseased
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f2 <- mixed_glmm(cbind(diseased, healthy) ~ trt + (1 | block), d2,
+                   binomial(), engine = "glmmTMB")
+  f2$parts$latent_variance_support
 }
-# Example 3: glmmTMB Poisson
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_glmm(count ~ treatment + 
-      (1 | plot), c, poisson(), engine = "glmmTMB")
+# Example 3: negative-binomial GLMM (glmmTMB-only family)
+library(mixedFlowR)
+set.seed(63)
+d3 <- expand.grid(plot = factor(1:24), trt = factor(c("a", "b", "c")))
+d3$count <- rnbinom(nrow(d3), mu = exp(1.2 + c(0, 0.4, 0.9)[d3$trt] +
+                                       rnorm(24, 0, 0.3)[d3$plot]),
+                    size = 2)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_glmm(count ~ trt + (1 | plot), d3, glmmTMB::nbinom2(),
+             engine = "glmmTMB")
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
 }

@@ -4,7 +4,7 @@
 \alias{mixed_pp_check}
 \title{Posterior predictive check}
 \usage{
-mixed_pp_check(object, type = "dens_overlay", ndraws = 100, ...)
+mixed_pp_check(object, type = "dens_overlay", ndraws = 100, ..., ppp = FALSE)
 }
 \arguments{
 \item{object}{Bayesian fit.}
@@ -14,31 +14,59 @@ mixed_pp_check(object, type = "dens_overlay", ndraws = 100, ...)
 \item{ndraws}{Number of predictive draws displayed.}
 
 \item{...}{Additional \code{brms::pp_check} arguments.}
+
+\item{ppp}{Also compute posterior predictive p-values (mean, SD,
+zero proportion) and return them with the plot.}
 }
 \value{
-A posterior predictive check plot.
+A posterior predictive check plot, or a list with \code{plot}
+and \code{ppp} when \code{ppp = TRUE}. Posterior predictive p-values are
+model-adequacy diagnostics, not tests of a causal structure.
 }
 \description{
 Posterior predictive check
 }
 \examples{
-# Example 1: density overlay
+# Example 1: a non-Bayesian object is rejected before any brms check
+library(mixedFlowR)
+set.seed(88)
+d1 <- data.frame(x = rnorm(60))
+d1$y <- 2 + 1.5 * d1$x + rnorm(60, 0, 1)
+tryCatch(mixed_pp_check(lm(y ~ x, data = d1)),
+         error = function(e) conditionMessage(e))
+# Example 2: density overlay for a fitted Bayesian model
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(89)
+d2 <- expand.grid(subject = factor(1:24), time = 0:4)
+d2$height <- 20 + 1.5 * d2$time + rnorm(24, 0, 2)[d2$subject] +
+  rnorm(nrow(d2), 0, 1)
 \dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_pp_check(m)
+  m2 <- mixed_bayes(height ~ time + (1 | subject), d2, chains = 2,
+                    iter = 1000, seed = 89)
+  mixed_pp_check(m2)
 }
-# Example 2: ECDF overlay
+# Example 3: ECDF overlay plus posterior predictive p-values
+# (dontrun: needs brms and a Stan toolchain; sampling)
+library(mixedFlowR)
+set.seed(90)
+d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+d3$count <- rpois(nrow(d3), exp(1 + 0.5 * (d3$trt == "b") +
+                                rnorm(16, 0, 0.4)[d3$block]))
 \dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ time + (1 | subject), d, chains = 2, iter = 500)
-  mixed_pp_check(m, "ecdf_overlay")
+  m3 <- mixed_bayes(count ~ trt + (1 | block), d3,
+                    family = poisson(), chains = 2, iter = 1000,
+                    seed = 90)
+  mixed_pp_check(m3, type = "ecdf_overlay", ppp = TRUE)$ppp
 }
-# Example 3: interval PPC
-\dontrun{
-  d <- mixed_data("longitudinal")
-  m <- mixed_bayes(height ~ treatment * time + (1 | subject), d, chains = 2, 
-      iter = 500)
-  mixed_pp_check(m, "intervals")
 }
+\references{
+Burkner, P.-C. (2017). brms: An R package for Bayesian multilevel
+models using Stan. \emph{Journal of Statistical Software}, 80(1), 1--28.
+\doi{10.18637/jss.v080.i01}
+
+Gabry, J., Simpson, D., Vehtari, A., Betancourt, M. and Gelman, A.
+(2019). Visualization in Bayesian workflow. \emph{Journal of the Royal
+Statistical Society: Series A}, 182(2), 389--402.
+\doi{10.1111/rssa.12378}
 }

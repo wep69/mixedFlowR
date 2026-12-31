@@ -4,7 +4,7 @@
 \alias{mixed_covariance_plot}
 \title{Plot an estimated random-effect covariance matrix}
 \usage{
-mixed_covariance_plot(object, group = NULL, correlation = TRUE)
+mixed_covariance_plot(object, group = NULL, correlation = TRUE, color = NULL)
 }
 \arguments{
 \item{object}{Fitted model.}
@@ -12,36 +12,59 @@ mixed_covariance_plot(object, group = NULL, correlation = TRUE)
 \item{group}{Optional grouping factor.}
 
 \item{correlation}{If TRUE, convert covariance to correlation.}
+
+\item{color}{Palette name or colours; correlations use a diverging
+scale with near-white centre (default \code{blue_white_vermillion}),
+covariances a sequential scale with monotonic luminance. See
+\code{\link[=mixed_plot]{mixed_plot()}} for the safeguards.}
 }
 \value{
-A publication-ready \code{ggplot} object.
+A publication-ready \code{ggplot} object with alt text and a
+\code{mixedflow_plot_info} audit attribute.
 }
 \description{
 Plot an estimated random-effect covariance matrix
 }
 \examples{
-# Example 1: matrix utility from a fitted model
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      m <- mixed_random_slopes(d, "height", "treatment * time", "time", "subject")
-      mixed_covariance_plot(m)
-  }
+# Example 1: correlation, diverging palette (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(61)
+  d1 <- expand.grid(subject = factor(1:20), time = 0:4)
+  u <- rnorm(20, 0, 1); v <- 0.3 * u + rnorm(20, 0, 0.3)
+  d1$y <- 5 + 0.5 * d1$time + u[d1$subject] +
+    v[d1$subject] * d1$time + rnorm(nrow(d1), 0, 0.5)
+  m1 <- mixed_fit(y ~ time + (time | subject), d1)
+  mixed_covariance_plot(m1, "subject", color = "rdbu")
 }
-# Example 2: explicitly identify group
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      m <- mixed_random_slopes(d, "height", "time", "time", "subject")
-      mixed_covariance_plot(m, "subject")
-  }
+# Example 2: covariance on a sequential scale (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(62)
+  d2 <- expand.grid(plot = factor(1:16), dose = c(0, 1, 2, 3))
+  d2$y <- 8 + 1.2 * d2$dose + rnorm(16, 0, 1.2)[d2$plot] +
+    rnorm(16, 0, 0.4)[d2$plot] * d2$dose + rnorm(nrow(d2), 0, 0.6)
+  m2 <- mixed_fit(y ~ dose + (dose | plot), d2)
+  mixed_covariance_plot(m2, "plot", correlation = FALSE,
+                        color = "viridis")
 }
-# Example 3: show covariance rather than correlation
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      m <- mixed_random_slopes(d, "height", "time", "time", "subject")
-      mixed_covariance_plot(m, correlation = FALSE)
-  }
+# Example 3: user diverging colours, white centre (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(63)
+  d3 <- expand.grid(animal = factor(1:18), week = 0:3)
+  d3$y <- 30 + 2 * d3$week + rnorm(18, 0, 3)[d3$animal] +
+    rnorm(18, 0, 0.8)[d3$animal] * d3$week + rnorm(nrow(d3), 0, 1)
+  m3 <- mixed_fit(y ~ week + (week | animal), d3)
+  mixed_covariance_plot(m3, "animal",
+                        color = c("#2166AC", "#F7F7F7", "#B2182B"))
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48.
 }

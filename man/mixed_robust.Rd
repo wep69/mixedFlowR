@@ -20,22 +20,41 @@ A \code{mixedflow_fit}.
 Fit a robust linear mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: random intercept
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) mixed_robust(height ~ treatment * 
-      time + (1 | subject), d)
+# Example 1: robust random-intercept fit, clean data (own data) (requires robustlmm; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(171)
+d1 <- expand.grid(subject = factor(1:24), time = 0:3)
+d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+d1$y <- 10 + 0.5 * d1$time + (d1$treatment == "b") +
+  rnorm(24, 0, 0.8)[d1$subject] + rnorm(nrow(d1), 0, 0.6)
+mixed_robust(y ~ treatment * time + (1 | subject), d1)
 }
-# Example 2: random slope
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) mixed_robust(height ~ time + 
-      (time | subject), d)
+# Example 2: robust random-slope fit (own simulated data) (requires robustlmm; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(172)
+d2 <- expand.grid(subject = factor(1:24), time = 0:4)
+d2$y <- 10 + 0.6 * d2$time + rnorm(24, 0, 1)[d2$subject] +
+  rnorm(24, 0, 0.2)[d2$subject] * d2$time + rnorm(nrow(d2), 0, 0.5)
+mixed_robust(y ~ time + (time | subject), d2)
 }
-# Example 3: contaminated observation
-dc <- d
-dc$height[1] <- dc$height[1] + 30
-\donttest{
-  if (requireNamespace("robustlmm", quietly = TRUE)) mixed_robust(height ~ time + 
-      (1 | subject), dc)
+# Example 3: one grossly contaminated observation (own data) (requires robustlmm; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(173)
+d3 <- expand.grid(subject = factor(1:24), time = 0:3)
+d3$y <- 10 + 0.5 * d3$time + rnorm(24, 0, 0.8)[d3$subject] +
+  rnorm(nrow(d3), 0, 0.6)
+d3$y[1] <- d3$y[1] + 30
+mixed_robust(y ~ time + (1 | subject), d3)
 }
+}
+\references{
+Koller, M. (2016). robustlmm: an R package for robust estimation
+of linear mixed-effects models. \emph{Journal of Statistical Software},
+75(6), 1--24.
+
+Huber, P. J. and Ronchetti, E. M. (2009). \emph{Robust Statistics},
+2nd edition. Wiley, Hoboken.
 }

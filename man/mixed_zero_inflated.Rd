@@ -32,21 +32,63 @@ A \code{mixedflow_fit}.
 \description{
 Fit a zero-inflated or hurdle-style mixed model
 }
+\details{
+The zero-inflation part models the structural-zero
+probability (a point mass at zero); conditional coefficients
+describe the remaining component only, so both parts must be
+reported (\code{tidy()} and \code{mixed_table()} carry a \code{part} column).
+A hurdle model is a truncated family (e.g.
+\code{glmmTMB::truncated_nbinom2()}) plus a zero-inflation formula.
+\code{ziformula = ~0} is refused: that is not a zero-inflated model.
+Dispersion can be modelled with \code{dispformula}, including random
+terms; then there is no single residual sigma (declared in
+\verb{$parts}).
+}
 \examples{
-c<-mixed_data("counts")
-# Example 1: constant zero inflation
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_zero_inflated(count ~ 
-      treatment * time + (1 | plot), c, ziformula = ~1)
+# Example 1: constant structural-zero probability, NB2 counts
+library(mixedFlowR)
+set.seed(73)
+d1 <- expand.grid(plot = factor(1:24), trt = factor(c("a", "b")))
+mu1 <- exp(1.3 + 0.5 * (d1$trt == "b") + rnorm(24, 0, 0.3)[d1$plot])
+d1$count <- ifelse(runif(nrow(d1)) < 0.3, 0L,
+                   rnbinom(nrow(d1), mu = mu1, size = 2))
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f1 <- mixed_zero_inflated(count ~ trt + (1 | plot), d1, ziformula = ~1)
+  tidy(f1)
 }
-# Example 2: treatment-dependent zero inflation
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_zero_inflated(count ~ 
-      treatment + (1 | plot), c, ziformula = ~treatment)
+# Example 2: treatment-dependent zero inflation, Poisson component
+library(mixedFlowR)
+set.seed(74)
+d2 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")))
+pz2 <- ifelse(d2$trt == "b", 0.1, 0.45)
+d2$count <- ifelse(runif(nrow(d2)) < pz2, 0L,
+                   rpois(nrow(d2), exp(1.1 + rnorm(16, 0, 0.3)[d2$block])))
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  mixed_zero_inflated(count ~ trt + (1 | block), d2,
+                      family = poisson(), ziformula = ~trt)
 }
-# Example 3: dispersion model
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_zero_inflated(count ~ 
-      treatment + (1 | plot), c, ziformula = ~1, dispformula = ~treatment)
+# Example 3: hurdle model (truncated NB2) with modelled dispersion
+library(mixedFlowR)
+set.seed(75)
+d3 <- expand.grid(plot = factor(1:24), trt = factor(c("a", "b")))
+mu3 <- exp(1.2 + 0.4 * (d3$trt == "b") + rnorm(24, 0, 0.3)[d3$plot])
+pos3 <- rnbinom(nrow(d3), mu = mu3, size = 2)
+d3$count <- ifelse(runif(nrow(d3)) < 0.35, 0L, pmax(pos3, 1L))
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f3 <- mixed_zero_inflated(count ~ trt + (1 | plot), d3,
+                            family = glmmTMB::truncated_nbinom2(),
+                            ziformula = ~trt, dispformula = ~trt)
+  f3$parts$zero_inflation
 }
+}
+\references{
+Lambert, D. (1992). Zero-inflated Poisson regression, with an
+application to defects in manufacturing. \emph{Technometrics}, 34(1),
+1--14. \doi{10.1080/00401706.1992.10485228}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
 }

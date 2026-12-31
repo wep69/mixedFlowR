@@ -2,16 +2,20 @@
 % Please edit documentation in R/agronomy.R
 \name{mixed_gxe}
 \alias{mixed_gxe}
-\title{Fit genotype-by-environment covariance models}
+\title{Fit genotype-by-environment covariance models (joint MET)}
 \usage{
 mixed_gxe(
   data,
   response,
   genotype,
   environment,
-  model = c("fa", "diagonal", "unstructured"),
+  model = c("fa", "diagonal", "unstructured", "compound"),
   nPC = 2,
-  ...
+  ...,
+  engine = c("sommer", "glmmTMB", "lme4"),
+  residual = c("homogeneous", "heterogeneous"),
+  audit = TRUE,
+  rep = NULL
 )
 }
 \arguments{
@@ -23,33 +27,123 @@ mixed_gxe(
 
 \item{environment}{Environment column.}
 
-\item{model}{\code{diagonal}, \code{unstructured}, or reduced-rank factor-analytic (\code{fa}).}
+\item{model}{\code{diagonal} (environment-specific GxE variances, no GxE
+covariance), \code{unstructured} (full GxE covariance across
+environments), reduced-rank factor-analytic (\code{fa}, sommer only), or
+\code{compound} (genotype + genotype-by-environment intercepts, lme4).}
 
 \item{nPC}{Number of retained factors for \code{fa}.}
 
-\item{...}{Additional \code{sommer::mmes} arguments.}
+\item{...}{Additional engine arguments.}
+
+\item{engine}{\code{sommer} (default, preserved), \code{glmmTMB} (diagonal or
+unstructured GxE covariance for genotypes across environments), or
+\code{lme4} (compound symmetry). Factor-analytic reduced rank requires
+sommer; requesting it elsewhere is a clear error, never a silent
+approximation.}
+
+\item{residual}{\code{homogeneous} (default, preserved) or
+\code{heterogeneous}: environment-specific residual dispersion
+(glmmTMB \code{dispformula}). Choose by REML likelihood comparison of the
+fitted models, not by deleting environments.}
+
+\item{audit}{Attach the joint MET audit as \verb{$met_audit} (connectivity,
+replication, heterogeneity, LOEO sensitivity, stability, named
+heritability; \code{few_environments} flag below 8 environments).}
+
+\item{rep}{Optional replicate/block column name recorded in the audit.}
 }
 \value{
-A \code{mixedflow_fit}.
+A \code{mixedflow_fit} with \verb{$met_audit}; when BLUP GxE effects are
+extractable, \verb{$met_audit$waasb} carries WAASB stability.
 }
 \description{
-Fit genotype-by-environment covariance models
+Fit genotype-by-environment covariance models (joint MET)
+}
+\details{
+Environment is fixed and genotype effects are random, so
+genotype predictions borrow strength across environments through the
+fitted GxE covariance. Stability on cell means (Finlay-Wilkinson
+slope, Wricke ecovalence, WAAS) is descriptive and labelled as such;
+WAASB uses BLUP interaction effects. Heritability definitions
+(entry-mean variance ratio, Cullis generalized, Piepho-Moehring) are
+named and not interchangeable. No environment is excluded by any
+CV/replication cutoff; leave-one-environment-out is sensitivity only.
 }
 \examples{
-d<-mixed_data("met")
-# Example 1: diagonal GxE covariance
-\donttest{
-  if (requireNamespace("sommer", quietly = TRUE)) mixed_gxe(d, "yield", "genotype", 
-      "environment", "diagonal")
+# Example 1: diagonal GxE, heterogeneous residual by environment
+library(mixedFlowR)
+set.seed(510)
+d1 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:12)),
+                  environment = factor(paste0("E", 1:5)), rep = 1:3)
+ge1 <- matrix(rnorm(12 * 5, 0, 1.5), 12, 5)
+d1$yield <- 40 + c(0, 3, 6, 2, 8)[d1$environment] +
+  ge1[cbind(d1$genotype, d1$environment)] +
+  rnorm(nrow(d1), 0, c(1, 1.5, 2.5, 1.2, 3)[d1$environment])
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  f1 <- mixed_gxe(d1, "yield", "genotype", "environment", "diagonal",
+                  engine = "glmmTMB", residual = "heterogeneous",
+                  rep = "rep")
+  f1$met_audit$environment_table
+  head(tidy(f1, component = "met"))
 }
-# Example 2: unstructured GxE covariance
-\donttest{
-  if (requireNamespace("sommer", quietly = TRUE)) mixed_gxe(d, "yield", "genotype", 
-      "environment", "unstructured")
+# Example 2: compound symmetry with missing cells (design gaps kept)
+library(mixedFlowR)
+set.seed(511)
+d2 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:9)),
+                  environment = factor(paste0("E", 1:6)), rep = 1:2)
+d2$yield <- 30 + c(0, 2, 5, 1, 6, 3)[d2$environment] +
+  rnorm(9, 0, 2)[d2$genotype] + rnorm(nrow(d2), 0, 1.2)
+d2 <- d2[!(d2$genotype \%in\% c("G01", "G02") &
+             d2$environment == "E6"), ]
+if (requireNamespace("lme4", quietly = TRUE)) {
+  f2 <- mixed_gxe(d2, "yield", "genotype", "environment", "compound",
+                  engine = "lme4")
+  f2$met_audit[c("complete", "cells_missing", "connected",
+                 "few_environments", "exclusion_rule")]
 }
-# Example 3: two-factor reduced-rank model
-\donttest{
-  if (requireNamespace("sommer", quietly = TRUE)) mixed_gxe(d, "yield", "genotype", 
-      "environment", "fa", nPC = 2)
+# Example 3: reduced-rank factor-analytic GxE covariance (default)
+# (dontrun: needs the sommer package)
+library(mixedFlowR)
+set.seed(512)
+d3 <- expand.grid(genotype = factor(sprintf("G\%02d", 1:24)),
+                  environment = factor(paste0("E", 1:4)), rep = 1:3)
+u3 <- rnorm(24, 0, 2)
+v3 <- rnorm(24, 0, 1)
+d3$yield <- 35 + c(0, 4, 7, 3)[d3$environment] +
+  u3[d3$genotype] * c(1, 0.8, 0.5, 0.9)[d3$environment] +
+  v3[d3$genotype] * c(0.2, 0.5, 1, 0.3)[d3$environment] +
+  rnorm(nrow(d3), 0, 1.2)
+\dontrun{
+  f3 <- mixed_gxe(d3, "yield", "genotype", "environment", "fa",
+                  nPC = 2, engine = "sommer", rep = "rep")
+  f3$met_audit$heritability
 }
+}
+\references{
+Smith, A. B., Cullis, B. R. and Thompson, R. (2001). Analyzing variety
+by environment data using multiplicative mixed models and adjustments
+for spatial field trend. \emph{Biometrics}, 57(4), 1138--1147.
+\doi{10.1111/j.0006-341X.2001.01138.x}
+
+Finlay, K. W. and Wilkinson, G. N. (1963). The analysis of adaptation
+in a plant-breeding programme. \emph{Australian Journal of Agricultural
+Research}, 14(6), 742--754. \doi{10.1071/AR9630742}
+
+Wricke, G. (1962). Ueber eine Methode zur Erfassung der oekologischen
+Streubreite in Feldversuchen. \emph{Zeitschrift fuer Pflanzenzuechtung},
+47, 92--96.
+
+Olivoto, T. et al. (2019). Mean performance and stability in
+multi-environment trials I: Combining features of AMMI and BLUP
+techniques. \emph{Agronomy Journal}, 111(6), 2949--2960.
+\doi{10.2134/agronj2019.03.0220}
+
+Piepho, H.-P. and Moehring, J. (2007). Computing heritability and
+selection response from unbalanced plant breeding trials. \emph{Genetics},
+177(3), 1881--1888. \doi{10.1534/genetics.107.074229}
+
+Covarrubias-Pazaran, G. (2016). Genome-assisted prediction of
+quantitative traits using the R package sommer. \emph{PLoS ONE}, 11(6),
+e0156744. \doi{10.1371/journal.pone.0156744}
 }

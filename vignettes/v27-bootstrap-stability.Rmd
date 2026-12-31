@@ -1,0 +1,42 @@
+---
+title: "Estabilidade das comparações e erro de predição"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Estabilidade das comparações e erro de predição}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+Em modelos gaussianos com interceptos aleatórios independentes e resíduos IID, a rota `statistic="blup"` simula conjuntamente efeitos latentes e respostas. Em cada réplica, o erro é o efeito predito menos o efeito latente simulado. O intervalo é construído subtraindo os quantis invertidos desse erro da predição observada. É um intervalo pontual de erro de predição sob o modelo, não um intervalo condicional ao efeito latente observado, nem um intervalo simultâneo. A cobertura depende dos parâmetros ajustados e será avaliada localmente.
+
+```{r, eval=FALSE}
+m <- lme4::lmer(Reaction~Days+(1|Subject),lme4::sleepstudy)
+b <- mixed_boot(m,"blup",B=999)
+mixed_table(b,"bootstrap",language="pt")
+mixed_table(m,"intervals",interval_component="blup",ci=c("conditional","bootstrap"),B=999,design_check="warn")
+```
+
+Para um fatorial com unidades declaradas, `statistic="letter_stability"` registra a frequência de rejeição ajustada para cada par dentro de sua família, com frequência de concordância com a decisão original e erro padrão de Monte Carlo descritivo. Não calcula frequência de caracteres, probabilidade de equivalência, nem controle do erro sob a hipótese nula. As famílias devem ser explicitamente definidas e a pseudorrepetição não pode ser corrigida pelo bootstrap. A frequência fica ausente quando há menos de 20 réplicas válidas ou a fração mínima não é atingida.
+
+```{r, eval=FALSE}
+# f: objeto ajustado com delineamento declarado
+s <- mixed_boot(f,"letter_stability",factors=c("A","B","C"),adjust="holm",B=999)
+mixed_table(s,"bootstrap",language="pt")
+```
+
+A execução PSOCK para lme4 instalado usa fluxos independentes de RNG por réplica. A igualdade numérica entre execução serial e paralela exige confirmação na mesma plataforma, com as mesmas versões. Não há fallback para serial em caso de erro. O glmmTMB permanece serial e restrito. nlme e sommer continuam sem rota auditada para não descartar estruturas de covariância. Para médias e contrastes, os intervalos bootstrap são pontuais, mesmo quando os intervalos analíticos usam ajuste simultâneo. A tabela `intervals` e o forest plot compartilham a rotina de alinhamento.
+
+## English
+
+The Gaussian independent random-intercept bootstrap simulates latent effects jointly with responses and refits the original design. Inverting the quantiles of prediction minus simulated truth gives pointwise model-based prediction-error intervals, not intervals conditional on the observed latent effect. Coverage must be assessed locally. Letter stability is defined by adjusted pairwise rejection frequencies and agreement with the original decision; literal symbols are arbitrary. These frequencies are not equivalence probabilities, type I error guarantees or multiplicity guarantees. Unverified strata or insufficient valid replicates withhold results.
+
+Installed lme4 PSOCK execution assigns independent streams to replicates and checks worker package versions. Serial/parallel reproducibility is a candidate feature requiring a local numerical check. Restricted glmmTMB remains serial; nlme and sommer are blocked rather than simplified. Analytic and pointwise bootstrap intervals are aligned using explicit keys and checked point estimates; simultaneous analytic intervals and pointwise bootstrap intervals have different scopes.
+
+## Referências técnicas
+
+- [lme4 bootMer](https://lme4.github.io/lme4/reference/bootMer.html)
+- [R RNG streams](https://stat.ethz.ch/R-manual/R-devel/library/parallel/help/nextRNGStream.html)
+- [R cluster apply](https://www.stat.ethz.ch/R-manual/R-devel/RHOME/library/parallel/help/parLapply.html)
+- [withr seed](https://withr.r-lib.org/reference/with_seed.html)

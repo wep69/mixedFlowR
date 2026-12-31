@@ -18,23 +18,48 @@ Candidate score table. No model is selected automatically.
 Compare GAMLSS candidates with generalized AIC
 }
 \examples{
-# Example 1: no candidates
+# Example 1: no candidates returns an empty table (nothing selected)
+library(mixedFlowR)
+set.seed(107)
 mixed_gamlss_select()
-# Example 2: compare scale structures
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      a <- mixed_gamlss(height ~ time, d, random = "subject")
-      b <- mixed_gamlss(height ~ time, d, sigma.formula = ~treatment, random = "subject")
-      mixed_gamlss_select(a, b)
-  }
+# Example 2: homogeneous vs treatment-dependent scale, GAIC (k = 2)
+library(mixedFlowR)
+set.seed(108)
+d2 <- expand.grid(subject = factor(1:40), time = 0:4)
+d2$trt <- factor(ifelse(as.integer(d2$subject) <= 20, "a", "b"))
+d2$height <- 20 + d2$time + 2 * (d2$trt == "b") +
+  rnorm(40, 0, 1.5)[d2$subject] +
+  rnorm(nrow(d2), 0, ifelse(d2$trt == "b", 2.4, 0.7))
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  a2 <- mixed_gamlss(height ~ trt * time, d2, family = "NO",
+                     random = "subject")
+  b2 <- mixed_gamlss(height ~ trt * time, d2, family = "NO",
+                     sigma.formula = ~trt, random = "subject")
+  mixed_gamlss_select(homogeneous = a2, heterogeneous = b2)
 }
-# Example 3: stronger complexity penalty
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      d <- mixed_data("longitudinal")
-      a <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_select(a, k = log(nrow(d)))
-  }
+# Example 3: BIC-like penalty (k = log(n)) for location structures
+library(mixedFlowR)
+set.seed(109)
+d3 <- expand.grid(subject = factor(1:40), time = 0:4)
+d3$trt <- factor(ifelse(as.integer(d3$subject) <= 20, "a", "b"))
+d3$height <- 20 + d3$time + 2 * (d3$trt == "b") +
+  rnorm(40, 0, 1.5)[d3$subject] + rnorm(nrow(d3), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  a3 <- mixed_gamlss(height ~ time, d3, family = "NO",
+                     random = "subject")
+  b3 <- mixed_gamlss(height ~ trt * time, d3, family = "NO",
+                     random = "subject")
+  mixed_gamlss_select(time_only = a3, with_trt = b3,
+                      k = log(nrow(d3)))
 }
+}
+\references{
+Rigby, R. A. and Stasinopoulos, D. M. (2005). Generalized additive
+models for location, scale and shape. \emph{Journal of the Royal
+Statistical Society: Series C (Applied Statistics)}, 54(3),
+507--554. \doi{10.1111/j.1467-9876.2005.00510.x}
+
+Stasinopoulos, D. M. and Rigby, R. A. (2007). Generalized additive
+models for location scale and shape (GAMLSS) in R. \emph{Journal of
+Statistical Software}, 23(7), 1--46. \doi{10.18637/jss.v023.i07}
 }

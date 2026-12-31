@@ -94,7 +94,7 @@ These means are useful for reconnaissance, not final genotype ranking if spatial
 
 # 5. Parametric spatial covariance
 
-Fit an exponential covariance structure.
+Fit an exponential structured-random covariance through `glmmTMB`:
 
 ```{r spatial-exp}
 if (requireNamespace("glmmTMB", quietly = TRUE)) {
@@ -111,41 +111,59 @@ if (requireNamespace("glmmTMB", quietly = TRUE)) {
 }
 ```
 
-Gaussian covariance:
+On this teaching field, the `glmmTMB` Gaussian (`"gau"`) and Matern
+(`"mat"`) structured-random fits do not converge: the optimizer stops
+with false convergence, a non-positive-definite Hessian and a
+non-finite log likelihood. That is a property of this data/model
+combination, not something to hide by comparing invalid likelihoods;
+`mixed_covariance_compare()` withholds the comparison for such fits.
+The calls are shown for reference but not run here:
 
-```{r spatial-gau}
-if (requireNamespace("glmmTMB", quietly = TRUE)) {
-  m_gau <- mixed_spatial_covariance(
-    s, "yield", "genotype + block", "col", "row",
-    structure = "gau"
-  )
-}
-```
-
-Matérn covariance:
-
-```{r spatial-mat}
-if (requireNamespace("glmmTMB", quietly = TRUE)) {
-  m_mat <- mixed_spatial_covariance(
-    s, "yield", "genotype + block", "col", "row",
-    structure = "mat"
-  )
-}
+```{r spatial-gau-mat-glmmTMB, eval=FALSE}
+mixed_spatial_covariance(s, "yield", "genotype + block", "col", "row",
+                         structure = "gau")
+mixed_spatial_covariance(s, "yield", "genotype + block", "col", "row",
+                         structure = "mat")
 ```
 
 # 6. Compare parametric spatial candidates
 
+Candidate comparison requires the same engine, the same analysis rows
+and finite, converged likelihoods. The residual spatial-correlation
+route through `nlme` converges for the exponential, Gaussian and
+spherical structures on this field, so those three candidates are
+compared. A single field identifier is declared explicitly; the
+coordinates are not replicates.
+
+```{r spatial-nlme}
+if (requireNamespace("nlme", quietly = TRUE)) {
+  s_field <- s
+  s_field$field <- factor(1)
+  fit_nlme <- function(structure) {
+    mixed_spatial_covariance(
+      s_field, "yield", "genotype + block", "col", "row",
+      structure = structure, engine = "nlme",
+      random = ~ 1 | field, group = "field"
+    )
+  }
+  m_exp_nlme <- fit_nlme("exp")
+  m_gau_nlme <- fit_nlme("gau")
+  m_spher_nlme <- fit_nlme("spher")
+}
+```
+
 ```{r spatial-compare}
-if (exists("m_exp") && exists("m_gau") && exists("m_mat")) {
+if (exists("m_exp_nlme") && exists("m_gau_nlme") &&
+    exists("m_spher_nlme")) {
   mixed_covariance_compare(
-    Exponential = m_exp,
-    Gaussian    = m_gau,
-    Matern      = m_mat
+    Exponential = m_exp_nlme,
+    Gaussian    = m_gau_nlme,
+    Spherical   = m_spher_nlme
   )
 }
 ```
 
-Do not choose a covariance solely because it has the smallest AIC. Consider estimated range/smoothness, residual spatial structure, convergence, and field-scale plausibility.
+Do not choose a covariance solely because it has the smallest AIC. Consider estimated range/smoothness, residual spatial structure, convergence, and field-scale plausibility. Note also that the structured-random (`glmmTMB`) and residual-correlation (`nlme`) routes parameterize spatial dependence differently; their likelihoods are not compared across engines here.
 
 # 7. Diagnose the parametric model
 

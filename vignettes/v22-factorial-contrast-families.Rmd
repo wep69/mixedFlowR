@@ -1,0 +1,41 @@
+---
+title: "Famílias de contrastes e letras em modelos mistos"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Famílias de contrastes e letras em modelos mistos}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+Declare o fator focal e os fatores condicionantes. Em parcelas subdivididas, o tratamento principal é randomizado na parcela principal, o secundário na subparcela. Em medidas repetidas, a época não é uma unidade independente. As letras minúsculas, maiúsculas e gregas representam famílias diferentes, nunca uma comparação global. Letras compartilhadas não provam igualdade. O método de graus de liberdade e a covariância ajustada determinam os erros padrão dos contrastes. Não existe um único quadrado médio residual aplicável a todos os contrastes de um modelo misto.
+
+```{r, eval=FALSE}
+library(mixedFlowR)
+# m deve ser ajustado com A, B, C e delineamento declarado.
+letters <- mixed_cld(m,factors=c("A","B","C"))
+attr(letters,"families")
+# Um tratamento focal dentro de cada combinação dos demais.
+mixed_contrasts(m,factor="B",by=c("A","C"),adjust="tukey")
+mixed_contrasts(m,factor="B",by=c("A","C"),method="dunnett",control="1")
+w <- list(c1=c(`1`=1,`2`=-1,`3`=0),c2=c(`1`=1,`2`=0,`3`=-1))
+x <- mixed_contrasts(m,factor="B",by=c("A","C"),method=w,adjust="holm")
+attr(x,"families")
+attr(x,"coefficients")
+attr(x,"contrast_covariance")
+```
+
+Tukey é restrito à família completa de pares. Para comparações com controle, o padrão auditado usa mvt com covariância estimada e aproximações de graus de liberdade do motor. Dunnettx é uma aproximação baseada em correlação 0,5. Bonferroni e Holm controlam o FWER sob dependência arbitrária quando os valores de P individuais são válidos; Sidak exige condições adicionais. Os ICs de Holm e Sidak são pontuais nesta implementação. Contrastes planejados devem ser definidos antes de examinar resultados; a ortogonalidade dos coeficientes não implica independência das estimativas. O padrão é Holm. Sem ajuste, não se afirma controle familiar. A etapa 05C tratará BH e BY separadamente.
+
+O modo estrito exige a declaração das unidades e bloqueia famílias sem suporte. Para efeitos dentro de sujeitos, exige conservadoramente ao menos dois sujeitos comuns por contraste. Esse limiar é uma política de triagem, não uma condição necessária para todo modelo de medidas repetidas com dados incompletos. Em faixas, declare as duas unidades de randomização e sua interseção; a adequação da covariância permanece responsabilidade do analista. Para GLMM, a escala do link é o padrão; diferenças na resposta via regrid usam método delta e apenas df assintótico nesta rota. Não se integra sobre os efeitos aleatórios.
+
+## English
+
+Declare a focal factor and conditioning factors. Experimental-unit counts follow randomization, not the number of rows or repeated visits. Lowercase, uppercase and Greek alphabets belong to distinct families; shared letters indicate non-rejection, not equality. Each contrast uses the fitted covariance and reported degrees of freedom.
+
+Tukey is restricted to complete pairwise families. Treatment versus control defaults to covariance-aware mvt in audited mode, subject to backend distribution and df approximations. Dunnettx is an approximate alternative. Planned contrasts require named, zero-sum coefficient vectors and default to Holm. Coefficient orthogonality is not independence of estimates. Holm and Bonferroni protect FWER given valid individual tests, even under arbitrary dependence. Sidak needs additional assumptions. Holm and Sidak intervals are pointwise. No cross-slice adjustment is implied. Explicitly unadjusted tests do not establish familywise error control. BH and BY are deferred to 05C.
+
+Repeated contrasts require at least two shared subjects as a conservative screening policy. Missing support does not justify replacing the scientific model. Link contrasts differ from response differences; the latter use delta-method regridding in the asymptotic adapter. Runtime and numerical verification remain pending.
+
+Official documentation: <https://rvlenth.github.io/emmeans/reference/contrast.html>, <https://rvlenth.github.io/emmeans/reference/emmc-functions.html>, <https://rvlenth.github.io/emmeans/reference/summary.emmGrid.html>.

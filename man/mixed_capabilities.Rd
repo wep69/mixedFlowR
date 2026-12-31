@@ -7,16 +7,33 @@
 mixed_capabilities()
 }
 \value{
-A data frame showing whether each optional modelling engine is installed.
+A data frame with package, installed (namespace loaded), version, and additional diagnostic columns present, usable, disk_version, minimum, status and detail. Loadability does not certify model or binary compatibility.
 }
 \description{
 Inspect mixedFlowR backend capabilities
 }
 \examples{
-# Example 1: all capabilities
-mixed_capabilities()
-# Example 2: inspect installed engines
-subset(mixed_capabilities(), installed)
-# Example 3: inspect unavailable engines
-subset(mixed_capabilities(), !installed)
+# Scenario 1: all backend capabilities
+library(mixedFlowR)
+head(mixed_capabilities())
+# Scenario 2: engines that are installed and usable
+library(mixedFlowR)
+caps2 <- mixed_capabilities()
+caps2[caps2$installed, c("package", "version", "status")]
+# Scenario 3: engines that are missing or not usable, with the reason
+library(mixedFlowR)
+caps3 <- mixed_capabilities()
+caps3[!caps3$installed, c("package", "status", "detail")]
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J.,
+Magnusson, A., Berg, C. W., Nielsen, A., Skaug, H. J.,
+Maechler, M. and Bolker, B. M. (2017). glmmTMB balances speed
+and flexibility among packages for zero-inflated generalized
+linear mixed modeling. \emph{The R Journal}, 9(2), 378--400.
+\doi{10.32614/RJ-2017-066}
 }

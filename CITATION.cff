@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use mixedFlowR in scientific work, please cite it as below."
 type: software
-title: "mixedFlowR: Design-Aware Mixed Models for Agronomic Experiments"
-version: 0.1.0.9000
+title: "mixedFlowR Design-Aware Mixed Models for Agronomic Experiments"
+version: 0.2.0
 abstract: >
   A design-aware orchestration layer for classical and modern mixed-model analyses in
   agronomy and related experimental sciences. The package connects legacy split-plot error
@@ -15,7 +15,7 @@ authors:
   - family-names: "Esfrain Pereira"
     given-names: "Walter"
     orcid: "https://orcid.org/0000-0003-1085-0191"
-    email: "walterufpb@yahoo.com.br"
+    email: "wep@cca.ufpb.br"
   - family-names: "Pereira Martinez"
     given-names: "Magali Haidee"
     orcid: "https://orcid.org/0009-0009-5419-959X"

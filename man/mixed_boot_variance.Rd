@@ -9,35 +9,54 @@ mixed_boot_variance(object, ...)
 \arguments{
 \item{object}{Fitted mixed model.}
 
-\item{...}{Arguments passed to \code{mixed_boot}.}
+\item{...}{Arguments passed to \code{mixed_boot}; use
+\code{interval = "transformed"} (log scale) or \code{"t"} with few blocks.}
 }
 \value{
-A \code{mixedflow_boot}.
+A \code{mixedflow_boot} with ledger, \code{ci_info} (boundary
+proportion, MCSE per endpoint) and few-blocks flag.
 }
 \description{
 Bootstrap variance components
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: variance bootstrap
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot_variance(m, B = 20)
-  }
+# Example 1: percentile SD intervals, 12 subjects (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(41); d1 <- expand.grid(subject = factor(1:12), time = 0:3)
+  d1$y <- 5 + 0.4*d1$time + rnorm(12,0,1)[d1$subject] + rnorm(nrow(d1),0,0.4)
+  print(suppressWarnings(mixed_boot_variance(
+    mixed_fit(y ~ time + (1|subject), d1), B = 49, seed = 1)))
 }
-# Example 2: random slope variance
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_random_slopes(d, "height", "time", "time", "subject")
-      mixed_boot_variance(m, B = 20)
-  }
+# Example 2: transformed (log) interval, only 6 blocks: flag on
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(42); d2 <- expand.grid(block = factor(1:6), trt = factor(c("a","b")))
+  d2$y <- 10 + 2*(d2$trt=="b") + rnorm(6,0,1.5)[d2$block] + rnorm(nrow(d2),0,0.5)
+  b2 <- suppressWarnings(mixed_boot_variance(
+    mixed_fit(y ~ trt + (1|block), d2), B = 49, seed = 2,
+    interval = "transformed"))
+  b2$few_blocks; b2$ci_info; b2$confint
 }
-# Example 3: alternative seed
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment + (1 | subject), d)
-      mixed_boot_variance(m, B = 20, seed = 7)
-  }
+# Example 3: t-widened interval, random-slope SDs (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(43); d3 <- expand.grid(subject = factor(1:10), time = 0:4)
+  d3$y <- 5 + 0.4*d3$time + rnorm(10,0,1)[d3$subject] +
+    rnorm(10,0,0.2)[d3$subject]*d3$time + rnorm(nrow(d3),0,0.4)
+  b3 <- suppressWarnings(mixed_boot_variance(
+    mixed_fit(y ~ time + (time|subject), d3), B = 49, seed = 3,
+    interval = "t"))
+  b3$ci_info
 }
+}
+\references{
+Davison, A. C. and Hinkley, D. V. (1997). \emph{Bootstrap Methods and
+Their Application}. Cambridge University Press.
+
+Efron, B. and Tibshirani, R. J. (1993). \emph{An Introduction to the
+Bootstrap}. Chapman and Hall, New York.
 }

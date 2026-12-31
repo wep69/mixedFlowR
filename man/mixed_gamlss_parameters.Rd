@@ -18,26 +18,48 @@ A data frame of fitted distributional parameters.
 Extract fitted GAMLSS distribution parameters
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: mu and sigma
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_parameters(m)
-  }
+# Example 1: fitted mu and sigma for every row (Gaussian NO)
+library(mixedFlowR)
+set.seed(104)
+d1 <- expand.grid(subject = factor(1:40), time = 0:4)
+d1$trt <- factor(ifelse(as.integer(d1$subject) <= 20, "a", "b"))
+d1$height <- 20 + 1.2 * d1$time + 2 * (d1$trt == "b") +
+  rnorm(40, 0, 2)[d1$subject] + rnorm(nrow(d1), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m1 <- mixed_gamlss(height ~ trt * time, d1, family = "NO",
+                     random = "subject")
+  head(mixed_gamlss_parameters(m1))
 }
-# Example 2: mu only
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, random = "subject")
-      mixed_gamlss_parameters(m, "mu")
-  }
+# Example 2: mu only, summarised over rows (gamma GA yield)
+library(mixedFlowR)
+set.seed(105)
+d2 <- expand.grid(block = factor(1:24), trt = factor(c("a", "b", "c")))
+mu2 <- exp(2 + c(0, 0.3, 0.6)[d2$trt] + rnorm(24, 0, 0.2)[d2$block])
+d2$yield <- rgamma(nrow(d2), shape = 16, scale = mu2 / 16)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m2 <- mixed_gamlss(yield ~ trt, d2, family = "GA", random = "block")
+  summary(mixed_gamlss_parameters(m2, "mu")$mu)
 }
-# Example 3: heteroscedastic scale model
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) {
-      m <- mixed_gamlss(height ~ time, d, sigma.formula = ~treatment, random = "subject")
-      mixed_gamlss_parameters(m)
-  }
+# Example 3: sigma varies by treatment under a scale model
+library(mixedFlowR)
+set.seed(106)
+d3 <- expand.grid(subject = factor(1:40), time = 0:4)
+d3$trt <- factor(ifelse(as.integer(d3$subject) <= 20, "a", "b"))
+d3$height <- 20 + d3$time + rnorm(40, 0, 1.5)[d3$subject] +
+  rnorm(nrow(d3), 0, ifelse(d3$trt == "b", 2.5, 0.7))
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  m3 <- mixed_gamlss(height ~ time, d3, family = "NO",
+                     sigma.formula = ~trt, random = "subject")
+  tapply(mixed_gamlss_parameters(m3)$sigma, d3$trt, mean)
 }
+}
+\references{
+Rigby, R. A. and Stasinopoulos, D. M. (2005). Generalized additive
+models for location, scale and shape. \emph{Journal of the Royal
+Statistical Society: Series C (Applied Statistics)}, 54(3),
+507--554. \doi{10.1111/j.1467-9876.2005.00510.x}
+
+Stasinopoulos, D. M. and Rigby, R. A. (2007). Generalized additive
+models for location scale and shape (GAMLSS) in R. \emph{Journal of
+Statistical Software}, 23(7), 1--46. \doi{10.18637/jss.v023.i07}
 }

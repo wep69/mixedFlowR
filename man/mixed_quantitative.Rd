@@ -45,23 +45,49 @@ A \code{mixedflow_fit}.
 Fit qualitative-by-quantitative mixed response models
 }
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: linear nitrogen trends by variety
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_quantitative(d, "yield", 
-      "nitrogen", "variety", "block", basis = "linear")
+# Example 1: linear nitrogen trends by variety (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(81)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 50, 100, 150))
+  d1$y <- 8 + ifelse(d1$variety == "v2", 0.06, 0.03) * d1$nitrogen +
+    rnorm(8, 0, 0.8)[d1$block] + rnorm(nrow(d1), 0, 0.7)
+  mixed_quantitative(d1, "y", "nitrogen", "variety", "block",
+                     basis = "linear")
 }
-# Example 2: quadratic nitrogen curves
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_quantitative(d, "yield", 
-      "nitrogen", "variety", "block", degree = 2, basis = "polynomial")
+# Example 2: quadratic nitrogen curves by variety (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(82)
+  d2 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 0.5, 1, 1.5))  # 100 kg/ha units
+  d2$y <- 8 + 9 * d2$nitrogen - 3.5 * d2$nitrogen^2 +
+    (d2$variety == "v2") * 1.5 + rnorm(8, 0, 0.8)[d2$block] +
+    rnorm(nrow(d2), 0, 0.7)
+  mixed_quantitative(d2, "y", "nitrogen", "variety", "block", degree = 2,
+                     basis = "polynomial")
 }
-# Example 3: natural spline trajectory
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      z <- mixed_data("longitudinal")
-      mixed_quantitative(z, "height", "time", "treatment", "subject", basis = "spline", 
-          df = 3)
-  }
+# Example 3: natural-spline growth trajectory by treatment (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(83)
+  d3 <- expand.grid(subject = factor(1:20), time = 0:5)
+  d3$treatment <- factor(ifelse(as.integer(d3$subject) \%\% 2, "a", "b"))
+  d3$y <- 10 + 2 * log1p(d3$time) + (d3$treatment == "b") * 1.5 +
+    rnorm(20, 0, 0.8)[d3$subject] + rnorm(nrow(d3), 0, 0.5)
+  mixed_quantitative(d3, "y", "time", "treatment", "subject",
+                     basis = "spline", df = 3)
 }
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
+
+Hastie, T. J. and Tibshirani, R. J. (1990). \emph{Generalized Additive
+Models}. Chapman and Hall, London.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48.
 }

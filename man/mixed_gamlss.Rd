@@ -41,21 +41,48 @@ A \code{mixedflow_fit}.
 Fit a mixed GAMLSS model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: Gaussian GAMLSS with subject random effect
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) mixed_gamlss(height ~ treatment * 
-      time, d, family = "NO", random = "subject")
+# Example 1: Gaussian (NO) location model, subject random effect
+library(mixedFlowR)
+set.seed(101)
+d1 <- expand.grid(subject = factor(1:40), time = 0:4)
+d1$trt <- factor(ifelse(as.integer(d1$subject) <= 20, "a", "b"))
+d1$height <- 20 + 1.2 * d1$time + 2 * (d1$trt == "b") +
+  rnorm(40, 0, 2)[d1$subject] + rnorm(nrow(d1), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  mixed_gamlss(height ~ trt * time, d1, family = "NO",
+               random = "subject")
 }
-# Example 2: model scale by treatment
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE)) mixed_gamlss(height ~ time, 
-      d, family = "NO", sigma.formula = ~treatment, random = "subject")
+# Example 2: scale (sigma) modelled by treatment (heteroscedastic)
+library(mixedFlowR)
+set.seed(102)
+d2 <- expand.grid(subject = factor(1:40), time = 0:4)
+d2$trt <- factor(ifelse(as.integer(d2$subject) <= 20, "a", "b"))
+d2$height <- 20 + d2$time + rnorm(40, 0, 1.5)[d2$subject] +
+  rnorm(nrow(d2), 0, ifelse(d2$trt == "b", 2.5, 0.7))
+if (requireNamespace("gamlss", quietly = TRUE)) {
+  mixed_gamlss(height ~ time, d2, family = "NO",
+               sigma.formula = ~trt, random = "subject")
 }
-# Example 3: random effect represented through nlme
-\donttest{
-  if (requireNamespace("gamlss", quietly = TRUE) && requireNamespace("nlme", 
-      quietly = TRUE)) mixed_gamlss(height ~ time, d, family = "NO", re_random = ~1 | 
-      subject)
+# Example 3: nlme-style random effect with AR(1) residual correlation
+library(mixedFlowR)
+set.seed(103)
+d3 <- expand.grid(subject = factor(1:30), time = 0:5)
+d3$height <- 20 + 1.2 * d3$time + rnorm(30, 0, 2)[d3$subject] +
+  rnorm(nrow(d3), 0, 1)
+if (requireNamespace("gamlss", quietly = TRUE) &&
+    requireNamespace("nlme", quietly = TRUE)) {
+  mixed_gamlss(height ~ time, d3, family = "NO",
+               re_random = ~1 | subject,
+               correlation = nlme::corAR1(form = ~time | subject))
 }
+}
+\references{
+Rigby, R. A. and Stasinopoulos, D. M. (2005). Generalized additive
+models for location, scale and shape. \emph{Journal of the Royal
+Statistical Society: Series C (Applied Statistics)}, 54(3),
+507--554. \doi{10.1111/j.1467-9876.2005.00510.x}
+
+Stasinopoulos, D. M. and Rigby, R. A. (2007). Generalized additive
+models for location scale and shape (GAMLSS) in R. \emph{Journal of
+Statistical Software}, 23(7), 1--46. \doi{10.18637/jss.v023.i07}
 }

@@ -22,31 +22,47 @@ An \code{emmGrid} of local slopes.
 Estimate quantitative-factor trends
 }
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: nitrogen trend by variety
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_trend(m, ~variety, "nitrogen")
-  }
+# Example 1: nitrogen slope by variety (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(51)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 50, 100, 150))
+  d1$y <- 8 + ifelse(d1$variety == "v2", 0.06, 0.03) * d1$nitrogen +
+    rnorm(8, 0, 0.8)[d1$block] + rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_fit(y ~ variety * nitrogen + (1 | block), d1)
+  mixed_trend(m1, ~variety, "nitrogen")
 }
-# Example 2: common nitrogen trend
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety + nitrogen + (1 | block), d)
-      mixed_trend(m, ~1, "nitrogen")
-  }
+# Example 2: one common nitrogen slope (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(52)
+  d2 <- expand.grid(block = factor(1:10), nitrogen = c(0, 50, 100, 150))
+  d2$y <- 8 + 0.04 * d2$nitrogen + rnorm(10, 0, 0.8)[d2$block] +
+    rnorm(nrow(d2), 0, 0.7)
+  m2 <- mixed_fit(y ~ nitrogen + (1 | block), d2)
+  mixed_trend(m2, ~1, "nitrogen")
 }
-# Example 3: longitudinal slope by treatment
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      x <- mixed_data("longitudinal")
-      m <- mixed_fit(height ~ treatment * time + (time | subject), x)
-      mixed_trend(m, ~treatment, "time")
-  }
+# Example 3: longitudinal growth slope by treatment, random slopes
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(53)
+  d3 <- expand.grid(subject = factor(1:24), time = 0:4)
+  d3$treatment <- factor(ifelse(as.integer(d3$subject) \%\% 2, "a", "b"))
+  d3$y <- 10 + ifelse(d3$treatment == "b", 0.9, 0.5) * d3$time +
+    rnorm(24, 0, 1)[d3$subject] + rnorm(24, 0, 0.15)[d3$subject] * d3$time +
+    rnorm(nrow(d3), 0, 0.5)
+  m3 <- mixed_fit(y ~ treatment * time + (time | subject), d3)
+  mixed_trend(m3, ~treatment, "time")
 }
+}
+\references{
+Lenth, R. V. (2016). Least-squares means: the R package lsmeans.
+\emph{Journal of Statistical Software}, 69(1), 1--33.
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

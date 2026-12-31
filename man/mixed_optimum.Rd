@@ -39,29 +39,51 @@ Locate an optimum on an estimated mixed-model response curve
 This is an estimand derived from a finite prediction grid, not a claim of a global mathematical optimum outside the declared range.
 }
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: maximum nitrogen response
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_quantitative(d, "yield", "nitrogen", "variety", "block", degree = 2)
-      mixed_optimum(m, "nitrogen", c(0, 150), "variety")
-  }
+# Example 1: nitrogen dose maximising yield, by variety (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(91)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 0.5, 1, 1.5))  # 100 kg/ha units
+  d1$y <- 8 + 9 * d1$nitrogen - 3.5 * d1$nitrogen^2 +
+    (d1$variety == "v2") * (1 + d1$nitrogen) +
+    rnorm(8, 0, 0.8)[d1$block] + rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_quantitative(d1, "y", "nitrogen", "variety", "block",
+                           degree = 2)
+  mixed_optimum(m1, "nitrogen", c(0, 1.5), "variety")
 }
-# Example 2: minimum response
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_quantitative(d, "yield", "nitrogen", group = "block", degree = 2)
-      mixed_optimum(m, "nitrogen", c(0, 150), objective = "min")
-  }
+# Example 2: dose minimising a U-shaped response, pooled (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(92)
+  d2 <- expand.grid(block = factor(1:10), dose = c(0, 0.25, 0.5, 0.75, 1))
+  d2$y <- 20 - 15 * d2$dose + 15 * d2$dose^2 +
+    rnorm(10, 0, 0.7)[d2$block] + rnorm(nrow(d2), 0, 0.6)
+  m2 <- mixed_quantitative(d2, "y", "dose", group = "block", degree = 2)
+  mixed_optimum(m2, "dose", c(0, 1), objective = "min")
 }
-# Example 3: finer grid
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_quantitative(d, "yield", "nitrogen", "variety", "block", degree = 2)
-      mixed_optimum(m, "nitrogen", c(0, 150), "variety", n = 301)
-  }
+# Example 3: dose maximising mortality probability, by treatment
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(93)
+  d3 <- expand.grid(block = factor(1:16), trt = factor(c("a", "b")),
+                    dose = c(0, 0.5, 1, 1.5))
+  eta <- -2 + 5 * d3$dose - 2 * d3$dose^2 +
+    (d3$trt == "b") * 0.5 + rnorm(16, 0, 0.4)[d3$block]
+  d3$dead <- rbinom(nrow(d3), 20, plogis(eta))
+  d3$alive <- 20 - d3$dead
+  m3 <- mixed_glmm(cbind(dead, alive) ~ trt * (dose + I(dose^2)) +
+                     (1 | block), d3, binomial())
+  mixed_optimum(m3, "dose", c(0, 1.5), "trt")
 }
+}
+\references{
+Lenth, R. V. (2016). Least-squares means: the R package lsmeans.
+\emph{Journal of Statistical Software}, 69(1), 1--33.
+
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

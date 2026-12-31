@@ -277,7 +277,8 @@ A spline can be flexible, but it may make extrapolation and simple coefficient i
 
 # 13. Compare mean structures for a scientific reason
 
-```{r mean-compare}
+Different fixed structures require explicit ML fits. This example retains the original REML candidates to illustrate a comparison that is blocked.
+```{r mean-compare, eval=FALSE}
 if (exists("q_linear") && exists("fit_poly")) {
   mixed_compare(
     linear    = q_linear,

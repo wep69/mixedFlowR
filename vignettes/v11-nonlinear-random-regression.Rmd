@@ -116,7 +116,8 @@ Logistic and Gompertz curves differ in symmetry around the inflection region. Ch
 
 # 6. Compare growth candidates
 
-```{r growth-compare}
+The generic comparison gate does not yet certify nonlinear likelihoods. The example is retained as a future workflow.
+```{r growth-compare, eval=FALSE}
 if (exists("logis_fit") && exists("gomp_fit")) {
   mixed_compare(
     Logistic = logis_fit,
@@ -301,7 +302,8 @@ if (requireNamespace("lme4", quietly = TRUE)) {
 
 # 15. Compare random regression degrees
 
-```{r rr-compare}
+Use explicit ML fits when comparing different fixed-effect degrees. The original REML example is not evaluated.
+```{r rr-compare, eval=FALSE}
 if (exists("rr1") && exists("rr2")) {
   mixed_compare(
     linear    = rr1,

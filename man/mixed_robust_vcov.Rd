@@ -9,7 +9,7 @@ mixed_robust_vcov(object, cluster, type = "CR2")
 \arguments{
 \item{object}{Supported mixed model.}
 
-\item{cluster}{Cluster variable name or vector.}
+\item{cluster}{Independent cluster column name or vector in original input order (if its length matches input rows), otherwise in analysis-row order.}
 
 \item{type}{\code{clubSandwich} covariance type, commonly \code{CR2}.}
 }
@@ -20,29 +20,45 @@ A cluster-robust covariance matrix.
 Cluster-robust covariance for fixed effects
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: CR2 by subject
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("clubSandwich", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_robust_vcov(m, "subject")
-  }
+# Example 1: CR2 covariance clustered by subject (own data) (requires clubSandwich; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(211)
+d1 <- expand.grid(subject = factor(1:24), time = 0:3)
+d1$y <- 10 + 0.5 * d1$time + rnorm(24, 0, 0.8)[d1$subject] +
+  rnorm(nrow(d1), 0, 0.6)
+m1 <- mixed_fit(y ~ time + (1 | subject), d1)
+mixed_robust_vcov(m1, "subject")
 }
-# Example 2: CR1 by subject
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("clubSandwich", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_robust_vcov(m, "subject", "CR1")
-  }
+# Example 2: CR1 covariance clustered by subject (own data) (requires clubSandwich; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(212)
+d2 <- expand.grid(subject = factor(1:24), time = 0:3)
+d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+d2$y <- 10 + 0.5 * d2$time + (d2$treatment == "b") +
+  rnorm(24, 0, 0.8)[d2$subject] + rnorm(nrow(d2), 0, 0.6)
+m2 <- mixed_fit(y ~ treatment * time + (1 | subject), d2)
+mixed_robust_vcov(m2, "subject", "CR1")
 }
-# Example 3: supplied cluster vector
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("clubSandwich", 
-      quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_robust_vcov(m, d$subject)
-  }
+# Example 3: cluster IDs supplied as a vector (own simulated data) (requires clubSandwich; not run without that engine)
+\dontrun{
+library(mixedFlowR)
+set.seed(213)
+d3 <- expand.grid(block = factor(1:20), trt = factor(c("a", "b")))
+d3$y <- 12 + (d3$trt == "b") * 2 + rnorm(20, 0, 0.9)[d3$block] +
+  rnorm(nrow(d3), 0, 0.7)
+m3 <- mixed_fit(y ~ trt + (1 | block), d3)
+mixed_robust_vcov(m3, d3$block)
 }
+}
+\references{
+Pustejovsky, J. E. and Tipton, E. (2018). Small-sample methods for
+cluster-robust variance estimation and hypothesis testing in fixed
+effects models. \emph{Journal of Business & Economic Statistics}, 36(4),
+672--683.
+
+Cameron, A. C. and Miller, D. L. (2015). A practitioner's guide to
+cluster-robust inference. \emph{Journal of Human Resources}, 50(2),
+317--372.
 }

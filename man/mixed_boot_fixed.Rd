@@ -9,35 +9,55 @@ mixed_boot_fixed(object, ...)
 \arguments{
 \item{object}{Fitted mixed model.}
 
-\item{...}{Arguments passed to \code{mixed_boot}.}
+\item{...}{Arguments passed to \code{mixed_boot} (including
+\code{interval = "transformed"}/\code{"t"} and \code{method = "wild"} with
+\code{cluster}).}
 }
 \value{
-A \code{mixedflow_boot}.
+A \code{mixedflow_boot} with ledger, \code{ci_info} and few-blocks flag.
 }
 \description{
 Bootstrap fixed effects
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: small teaching bootstrap
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot_fixed(m, B = 20)
-  }
+# Example 1: parametric percentile (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(31); d1 <- expand.grid(subject = factor(1:12), time = 0:3)
+  d1$y <- 5 + 0.4*d1$time + rnorm(12,0,1)[d1$subject] + rnorm(nrow(d1),0,0.4)
+  print(suppressWarnings(mixed_boot_fixed(
+    mixed_fit(y ~ time + (1|subject), d1), B = 49, seed = 1)))
 }
-# Example 2: 90 percent intervals
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_boot_fixed(m, B = 20, level = 0.9)
-  }
+# Example 2: t-widened interval with few blocks (flag travels)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(32); d2 <- expand.grid(block = factor(1:6), trt = factor(c("a","b")))
+  d2$y <- 10 + 2*(d2$trt=="b") + rnorm(6,0,1.5)[d2$block] + rnorm(nrow(d2),0,0.5)
+  b2 <- suppressWarnings(mixed_boot_fixed(
+    mixed_fit(y ~ trt + (1|block), d2), B = 49, seed = 2, interval = "t"))
+  b2$few_blocks; b2$ci_info
 }
-# Example 3: reproducible seed
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), d)
-      mixed_boot_fixed(m, B = 20, seed = 260818)
-  }
+# Example 3: wild cluster bootstrap, Webb weights (8 clusters)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("withr", quietly = TRUE)) {
+  set.seed(33); d3 <- expand.grid(block = factor(1:8), trt = factor(c("a","b")))
+  d3$y <- 10 + 2*(d3$trt=="b") + rnorm(8,0,1)[d3$block] + rnorm(nrow(d3),0,0.5)
+  b3 <- suppressWarnings(mixed_boot_fixed(
+    mixed_fit(y ~ trt + (1|block), d3), B = 49, seed = 3,
+    method = "wild", cluster = "block"))
+  b3$wild$weights; b3$confint
 }
+}
+\references{
+Cameron, A. C., Gelbach, J. B. and Miller, D. L. (2008).
+Bootstrap-based improvements for inference with clustered errors.
+\emph{Review of Economics and Statistics}, 90(3), 414--427.
+\doi{10.1162/rest.90.3.414}
+
+Webb, M. D. (2023). Reworking wild bootstrap based inference for
+clustered errors. \emph{Canadian Journal of Economics}, 56(3), 839--858.
+\doi{10.1111/caje.12661}
 }

@@ -15,7 +15,9 @@ mixed_fit(
   REML = TRUE,
   ziformula = ~0,
   dispformula = ~1,
-  ...
+  ...,
+  design = NULL,
+  design_action = c("warn", "error")
 )
 }
 \arguments{
@@ -31,13 +33,17 @@ mixed_fit(
 
 \item{correlation}{Optional \code{nlme} correlation structure.}
 
-\item{weights}{Optional \code{nlme} variance function/weights.}
+\item{weights}{Prior weights for lme4/glmmTMB or an nlme residual variance function/formula.}
 
 \item{REML}{Logical; use REML for Gaussian \code{lme4}/\code{nlme} fits.}
 
 \item{ziformula, dispformula}{\code{glmmTMB} zero-inflation and dispersion formulas.}
 
 \item{...}{Additional backend arguments.}
+
+\item{design}{Optional named list of arguments to \code{\link[=mixed_design_audit]{mixed_design_audit()}} except data and response.}
+
+\item{design_action}{Warn or stop on structural risk in the declared design. Neither option certifies the fitted covariance structure.}
 }
 \value{
 A \code{mixedflow_fit} wrapper retaining the native fitted model.
@@ -45,26 +51,44 @@ A \code{mixedflow_fit} wrapper retaining the native fitted model.
 \description{
 Provides a common entry point for \code{lme4}, \code{nlme} and \code{glmmTMB} while retaining the original backend object.
 Automatic routing is conservative: Gaussian models with residual correlation/variance structures go to \code{nlme};
-otherwise Gaussian and standard GLMM formulas go to \code{lme4} unless an engine is requested explicitly.
+zero-inflation and dispersion submodels go to \code{glmmTMB}; otherwise Gaussian and standard GLMM formulas go to \code{lme4}. Incompatible structures are rejected.
 }
 \examples{
-d <- mixed_data("splitplot")
-# Example 1: Gaussian split-plot LMM
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_fit(yield ~ variety * nitrogen + 
-      (1 | block) + (1 | block:variety), d)
+# Scenario 1: Gaussian split-plot LMM routed to lme4
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  d1 <- mixed_data("splitplot")
+  mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), d1)
 }
-# Example 2: longitudinal LMM with random slope
-z <- mixed_data("longitudinal")
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) mixed_fit(height ~ treatment * 
-      time + (time | subject), z)
+# Scenario 2: longitudinal model with AR(1) residuals routed to nlme
+library(mixedFlowR)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  d2 <- mixed_data("longitudinal")
+  mixed_fit(height ~ treatment * time, d2, engine = "nlme",
+            random = ~1 | subject,
+            correlation = nlme::corAR1(form = ~time | subject))
 }
-# Example 3: correlated residuals via nlme
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE))
-    mixed_fit(height ~ treatment * time, z, engine = "nlme",
-              random = ~time | subject,
-              correlation = nlme::corAR1(form = ~time | subject))
+# Scenario 3: zero-inflated counts routed to glmmTMB
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(201)
+  d3 <- expand.grid(plot = factor(1:24), trt = factor(c("a", "b")))
+  d3$count <- rpois(nrow(d3), exp(0.8 + 0.5 * (d3$trt == "b") +
+                                    rnorm(24, 0, 0.4)[d3$plot])) *
+    (runif(nrow(d3)) > 0.25)
+  mixed_fit(count ~ trt + (1 | plot), d3, family = poisson(),
+            engine = "glmmTMB", ziformula = ~1)
 }
+}
+\references{
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015).
+Fitting linear mixed-effects models using lme4. \emph{Journal of
+Statistical Software}, 67(1), 1--48. \doi{10.18637/jss.v067.i01}
+
+Brooks, M. E., Kristensen, K., van Benthem, K. J.,
+Magnusson, A., Berg, C. W., Nielsen, A., Skaug, H. J.,
+Maechler, M. and Bolker, B. M. (2017). glmmTMB balances speed
+and flexibility among packages for zero-inflated generalized
+linear mixed modeling. \emph{The R Journal}, 9(2), 378--400.
+\doi{10.32614/RJ-2017-066}
 }

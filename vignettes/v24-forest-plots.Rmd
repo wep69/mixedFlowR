@@ -1,0 +1,37 @@
+---
+title: "Forest plots e incerteza em modelos mistos"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Forest plots e incerteza em modelos mistos}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+`mixed_plot(type="forest")` utiliza as tabelas inferenciais e conserva o objeto de origem em `attr(p,"mixedflow_plot_audit")`. Por padrão exige auditoria do delineamento; a opção `design_check="warn"` não certifica replicação independente. Cada linha tem chave de agrupamento e parâmetro. Os painéis usam a mesma escala horizontal. Cores e formas distinguem métodos; `layout="overlay"` desloca os símbolos. A ordenação é nativa, por estimativa ou alfabética. O eixo logarítmico exige valores positivos. Não há recorte silencioso dos intervalos.
+
+```{r, eval=FALSE}
+mixed_plot(m,"forest",component="fixed",ci=c("wald","bootstrap"),B=999)
+mixed_plot(m,"forest",component="variance",ci="bootstrap")
+mixed_plot(m,"forest",component="blup",order="estimate")
+mixed_plot(m,"forest",component="contrast",factor="B",by=c("A","C"),
+           contrast_args=list(adjust="holm"))
+mixed_plot(m,"forest",component="emmeans",factors=c("A","B","C"),scale="response")
+```
+
+A comparação direta Wald, perfil e bootstrap é candidata para efeitos fixos lme4. Para variâncias, existem pontos e bootstrap quando suportado; não são fabricados IC analíticos. BLUPs usam intervalos condicionais com parâmetros estimados, não intervalos completos de erro de predição. Contrastes e EMMs têm intervalos analíticos; os métodos bootstrap correspondentes serão ampliados na etapa 08. O forest de EMMs usa a grade fatorial auditada e exige famílias elegíveis. IC pontual não é teste ajustado por multiplicidade. Pontos sem intervalo permanecem identificados. Não compare parâmetros com unidades ou estimandos incompatíveis.
+
+PDF e SVG são vetoriais; PNG e TIFF são raster. `units="cm"`, `width=18`, `height=16`, `dpi=600` definem as dimensões físicas e resolução; TIFF usa LZW. SVG exige svglite. PDF usa Cairo quando disponível. Verifique fontes, letras gregas, dimensões, legibilidade e dispositivos no PC local. Os testes vdiffr precisam de aprovação humana das primeiras imagens antes de estabelecer a referência.
+
+## English
+
+Audited forests retain the original inference tables and identify every parameter and grouping stratum. Panels share an x scale and use colour plus shape for method identification. Fixed effects can compare supported Wald, profile and parametric bootstrap intervals. Variance forests show points or supported bootstrap intervals; conditional random-effect intervals are not full prediction-error intervals. Contrast and EMM bootstrap extensions remain deferred. Pointwise intervals must not be read as multiplicity-adjusted tests. A logarithmic axis requires strictly positive values and reference. Export dimensions can be specified in inches, centimetres or millimetres; vector formats do not depend on raster DPI. Local visual inspection and snapshot approval are required.
+
+## References
+
+- ggplot2, `ggsave`: <https://ggplot2.tidyverse.org/reference/ggsave.html>
+- emmeans, `summary.emmGrid`: <https://rvlenth.github.io/emmeans/reference/summary.emmGrid.html>
+- vdiffr, `expect_doppelganger`: <https://vdiffr.r-lib.org/reference/expect_doppelganger.html>
+
+Candidate code, not run in R. No snapshots have been approved.

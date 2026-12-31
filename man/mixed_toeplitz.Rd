@@ -21,7 +21,7 @@ mixed_toeplitz(
 
 \item{fixed}{Fixed-effect RHS text.}
 
-\item{time}{Ordered time variable.}
+\item{time}{Finite consecutive integer visit index.}
 
 \item{group}{Grouping variable.}
 
@@ -36,25 +36,48 @@ A \code{mixedflow_fit}.
 Fit a Toeplitz structured mixed model
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Three measurement occasions are enough to show the banded structure and keep
-# the example fast; the full profile is analysed in the covariance vignette.
-d<-d[d$time \%in\% c(0,1,2),]
-# Example 1: Gaussian Toeplitz
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_toeplitz(d, "height", 
-      "treatment*time", "time", "subject")
+# Example 1: Gaussian Toeplitz, treatment by visit (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(760)
+  d1 <- expand.grid(time = 0:2, subject = factor(1:40))
+  d1$treatment <- factor(ifelse(as.integer(d1$subject) \%\% 2, "a", "b"))
+  S <- 0.9^2 * 0.6^abs(outer(0:2, 0:2, "-"))
+  err <- as.vector(t(matrix(rnorm(40 * 3), 40) \%*\% chol(S)))
+  d1$y <- 10 + 0.8 * d1$time + (d1$treatment == "b") * 1.5 + err
+  mixed_toeplitz(d1, "y", "treatment*time", "time", "subject")
 }
-# Example 2: simpler mean
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_toeplitz(d, "height", 
-      "time", "time", "subject")
+# Example 2: negative-binomial counts on ordered visits (own data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(75)
+  d2 <- expand.grid(plot = factor(1:30), time = 0:2)
+  d2$treatment <- factor(ifelse(as.integer(d2$plot) \%\% 2, "a", "b"))
+  d2$count <- rnbinom(nrow(d2), size = 3,
+                      mu = exp(1.5 + 0.2 * d2$time +
+                               (d2$treatment == "b") * 0.4 +
+                               rnorm(30, 0, 0.3)[d2$plot]))
+  mixed_toeplitz(d2, "count", "treatment*time", "time", "plot",
+                 glmmTMB::nbinom2())
 }
-# Example 3: counts on an ordered visit factor
-c <- mixed_data("counts")
-c <- c[c$time \%in\% sort(unique(c$time))[1:3],]
-\donttest{
-  if (requireNamespace("glmmTMB", quietly = TRUE)) mixed_toeplitz(c, "count", 
-      "treatment*time", "time", "plot", glmmTMB::nbinom2())
+# Example 3: simpler mean, time trend only (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("glmmTMB", quietly = TRUE)) {
+  set.seed(770)
+  d3 <- expand.grid(time = 0:2, subject = factor(1:40))
+  S <- 0.9^2 * 0.5^abs(outer(0:2, 0:2, "-"))
+  err <- as.vector(t(matrix(rnorm(40 * 3), 40) \%*\% chol(S)))
+  d3$y <- 10 + 0.8 * d3$time + err
+  mixed_toeplitz(d3, "y", "time", "time", "subject")
 }
+}
+\references{
+Brooks, M. E., Kristensen, K., van Benthem, K. J., Magnusson, A.,
+Berg, C. W., Nielsen, A., Skaug, H. J., Maechler, M. and Bolker,
+B. M. (2017). glmmTMB balances speed and flexibility among packages
+for zero-inflated generalized linear mixed modeling. \emph{The R
+Journal}, 9(2), 378--400. \doi{10.32614/RJ-2017-066}
+
+Verbeke, G. and Molenberghs, G. (2000). \emph{Linear Mixed Models for
+Longitudinal Data}. Springer, New York.
 }

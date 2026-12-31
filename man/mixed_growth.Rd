@@ -34,17 +34,36 @@ A nonlinear \code{mixedflow_fit}.
 Fit a logistic or Gompertz growth mixed model
 }
 \examples{
-g<-mixed_data("growth")
-# Example 1: logistic growth
-\donttest{if(requireNamespace("nlme",quietly=TRUE)) mixed_growth(g,"biomass","time","plant")}
-# Example 2: Gompertz growth
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_growth(g, "biomass", "time", 
-      "plant", "gompertz")
+# Example 1: logistic growth, random asymptote per plant
+library(mixedFlowR)
+set.seed(204)
+d1 <- expand.grid(plant = factor(1:24), time = seq(0, 30, by = 5))
+d1$biomass <- (60 + rnorm(24, 0, 5)[d1$plant]) /
+  (1 + exp((15 - d1$time) / 4)) + rnorm(nrow(d1), 0, 1.5)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  mixed_growth(d1, "biomass", "time", "plant", "logistic")
 }
-# Example 3: one treatment subset
-\donttest{
-  if (requireNamespace("nlme", quietly = TRUE)) mixed_growth(subset(g, treatment == 
-      "control"), "biomass", "time", "plant")
+# Example 2: Gompertz growth on independently simulated plants
+library(mixedFlowR)
+set.seed(205)
+d2 <- expand.grid(plant = factor(1:24), time = seq(0, 30, by = 5))
+d2$biomass <- (55 + rnorm(24, 0, 4)[d2$plant]) *
+  exp(-3 * 0.85^d2$time) + rnorm(nrow(d2), 0, 1.2)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  mixed_growth(d2, "biomass", "time", "plant", "gompertz")
 }
+# Example 3: logistic growth with user-supplied starting values
+library(mixedFlowR)
+set.seed(206)
+d3 <- expand.grid(plant = factor(1:30), time = seq(0, 40, by = 5))
+d3$height <- (90 + rnorm(30, 0, 6)[d3$plant]) /
+  (1 + exp((20 - d3$time) / 5)) + rnorm(nrow(d3), 0, 2)
+if (requireNamespace("nlme", quietly = TRUE)) {
+  mixed_growth(d3, "height", "time", "plant", "logistic",
+               start = c(Asym = 85, xmid = 18, scal = 6))
+}
+}
+\references{
+Pinheiro, J. C. and Bates, D. M. (2000). \emph{Mixed-Effects Models in
+S and S-PLUS}. Springer, New York.
 }

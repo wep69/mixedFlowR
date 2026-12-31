@@ -20,26 +20,43 @@ A sensitivity table. Rows are flagged for review, never automatically deleted.
 Flag observations or clusters for contamination sensitivity
 }
 \examples{
-d<-mixed_data("longitudinal")
-# Example 1: observation flags
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_contamination(m)
-  }
+# Example 1: observation flags at the default threshold (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(82)
+  d1 <- expand.grid(subject = factor(1:20), time = 0:3)
+  d1$y <- 10 + 0.5 * d1$time + rnorm(20, 0, 1)[d1$subject] +
+    rnorm(nrow(d1), 0, 0.6)
+  d1$y[3] <- d1$y[3] + 8
+  m1 <- mixed_fit(y ~ time + (1 | subject), d1)
+  head(mixed_contamination(m1))
 }
-# Example 2: stricter threshold
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_contamination(m, threshold = 3)
-  }
+# Example 2: stricter threshold, clean blocked trial (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(202)
+  d2 <- expand.grid(block = factor(1:12), trt = factor(c("a", "b", "c")))
+  d2$y <- 15 + c(0, 1.5, 3)[d2$trt] + rnorm(12, 0, 0.9)[d2$block] +
+    rnorm(nrow(d2), 0, 0.8)
+  m2 <- mixed_fit(y ~ trt + (1 | block), d2)
+  head(mixed_contamination(m2, threshold = 3))
 }
-# Example 3: cluster aggregation
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE)) {
-      m <- mixed_fit(height ~ time + (1 | subject), d)
-      mixed_contamination(m, "subject")
-  }
+# Example 3: flags aggregated by cluster (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE)) {
+  set.seed(203)
+  d3 <- expand.grid(subject = factor(1:16), time = 0:3)
+  d3$y <- 10 + 0.5 * d3$time + rnorm(16, 0, 1)[d3$subject] +
+    rnorm(nrow(d3), 0, 0.6)
+  d3$y[d3$subject == "5"] <- d3$y[d3$subject == "5"] + 6
+  m3 <- mixed_fit(y ~ time + (1 | subject), d3)
+  mixed_contamination(m3, "subject", threshold = 3)
 }
+}
+\references{
+Cook, R. D. (1977). Detection of influential observation in linear
+regression. \emph{Technometrics}, 19(1), 15--18.
+
+Rousseeuw, P. J. and Leroy, A. M. (1987). \emph{Robust Regression and
+Outlier Detection}. Wiley, New York.
 }

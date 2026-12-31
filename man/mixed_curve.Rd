@@ -26,31 +26,48 @@ A data frame suitable for publication-ready plotting.
 Estimate a mixed-model response curve
 }
 \examples{
-d<-mixed_data("splitplot")
-# Example 1: nitrogen curve
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ variety * nitrogen + (1 | block) + (1 | block:variety), 
-          d)
-      mixed_curve(m, "nitrogen", seq(0, 150, 25), "variety")
-  }
+# Example 1: nitrogen response curve by variety (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(61)
+  d1 <- expand.grid(block = factor(1:8), variety = factor(c("v1", "v2")),
+                    nitrogen = c(0, 0.5, 1, 1.5))  # 100 kg/ha units
+  d1$y <- 8 + 8 * d1$nitrogen - 3 * d1$nitrogen^2 +
+    (d1$variety == "v2") * 1.5 + rnorm(8, 0, 0.8)[d1$block] +
+    rnorm(nrow(d1), 0, 0.7)
+  m1 <- mixed_fit(y ~ variety * (nitrogen + I(nitrogen^2)) + (1 | block), d1)
+  mixed_curve(m1, "nitrogen", seq(0, 1.5, 0.25), "variety")
 }
-# Example 2: longitudinal curves
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      x <- mixed_data("longitudinal")
-      m <- mixed_fit(height ~ treatment * time + (1 | subject), x)
-      mixed_curve(m, "time", seq(0, 5, 0.5), "treatment")
-  }
+# Example 2: longitudinal mean curves by treatment (own simulated data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(62)
+  d2 <- expand.grid(subject = factor(1:24), time = 0:5)
+  d2$treatment <- factor(ifelse(as.integer(d2$subject) \%\% 2, "a", "b"))
+  d2$y <- 10 + 0.7 * d2$time + (d2$treatment == "b") * 0.4 * d2$time +
+    rnorm(24, 0, 1)[d2$subject] + rnorm(nrow(d2), 0, 0.5)
+  m2 <- mixed_fit(y ~ treatment * time + (1 | subject), d2)
+  mixed_curve(m2, "time", seq(0, 5, 0.5), "treatment")
 }
-# Example 3: population curve without by factor
-\donttest{
-  if (requireNamespace("lme4", quietly = TRUE) && requireNamespace("emmeans", 
-      quietly = TRUE)) {
-      m <- mixed_fit(yield ~ nitrogen + (1 | block), d)
-      mixed_curve(m, "nitrogen", seq(0, 150, 10))
-  }
+# Example 3: single pooled dose curve, no grouping factor (own data)
+library(mixedFlowR)
+if (requireNamespace("lme4", quietly = TRUE) &&
+    requireNamespace("emmeans", quietly = TRUE)) {
+  set.seed(63)
+  d3 <- expand.grid(block = factor(1:10), dose = c(0, 0.25, 0.5, 0.75, 1))
+  d3$y <- 5 + 12 * d3$dose - 6 * d3$dose^2 +
+    rnorm(10, 0, 0.7)[d3$block] + rnorm(nrow(d3), 0, 0.6)
+  m3 <- mixed_fit(y ~ dose + I(dose^2) + (1 | block), d3)
+  mixed_curve(m3, "dose", seq(0, 1, 0.1))
 }
+}
+\references{
+Lenth, R. V. (2016). Least-squares means: the R package lsmeans.
+\emph{Journal of Statistical Software}, 69(1), 1--33.
+
+Bates, D., Maechler, M., Bolker, B. and Walker, S. (2015). Fitting
+linear mixed-effects models using lme4. \emph{Journal of Statistical
+Software}, 67(1), 1--48.
 }

@@ -1,0 +1,38 @@
+---
+title: "Análise de múltiplas respostas e famílias de testes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Análise de múltiplas respostas e famílias de testes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+`mixed_batch()` aplica a mesma fórmula (lado direito), declaração de randomização e especificação de covariância a várias respostas. Cada ajuste conserva os identificadores das observações efetivamente utilizadas, diagnósticos, avisos e erros. Respostas podem usar distribuições diferentes, declaradas pelo analista. Não há seleção automática de modelos nem imputação. A ausência de um motor ou a falha de uma resposta não autoriza a simplificação do modelo. O modo PSOCK é experimental, limitado a uma instalação do pacote e ao motor lme4 explícito em todas as respostas.
+
+Declare previamente os termos exatos da ANOVA e a família: `global` reúne todas as combinações resposta × termo; `term` reúne respostas separadamente para cada termo. Uma família incompleta fica sem valores de P ajustados, mesmo quando outros testes são válidos. Essa política evita redução seletiva do denominador e não equivale a imputar P = 1. BY é o padrão conservador para dependência arbitrária entre testes marginalmente válidos; BH exige independência ou condições adequadas de dependência positiva. Holm controla o FWER. Nenhum método corrige a falta de replicação verdadeira. Letras e ajustes internos não são modificados por esses ajustes entre respostas. A opção por famílias separadas não implica controle global de FDR.
+
+```{r, eval=FALSE}
+library(mixedFlowR)
+set.seed(91)
+d <- expand.grid(block = factor(1:12), A = factor(c("a", "b")), B = factor(1:3))
+d$wp <- interaction(d$block, d$A)
+d$plot <- interaction(d$wp, d$B)
+d$y <- 10 + as.integer(d$A) + 0.4 * as.integer(d$B) +
+  rnorm(12, 0, 1)[d$block] + rnorm(nlevels(d$wp), 0, 0.8)[d$wp] +
+  rnorm(nrow(d), 0, 0.3)
+d$z <- 2 * d$y + rnorm(nrow(d), 0, 0.1)
+des <- list(block = "block", whole = "A", sub = "B",
+  randomization = list(A = "wp", B = "plot"),
+  unit_strata = list(block = "block", whole = "wp"))
+b <- mixed_batch(d, c("y", "z"), y ~ A * B + (1 | block) + (1 | wp),
+  des, terms = c("A", "B", "A:B"), factors = c("A", "B"),
+  fit_args = list(engine = "lme4"))
+mixed_batch_table(b, "tests")
+mixed_batch_table(b, "factorial", layout = "wide")
+mixed_batch_plot(b, "significance")
+```
+## English
+
+The batch interface uses one explicit design and fixed/right-hand-side model specification. Every response is independently fitted and audited, including after missing observations are removed. The native fit, stage errors and analyzed row IDs are retained. A failed or singular fit does not trigger simplification. Unknown convergence and singularity are withheld by default; explicit opt-ins do not certify inference. Across-response families consist of predeclared omnibus terms, not selected significant terms or pairwise comparisons. BY controls FDR under arbitrary dependence if the individual tests are valid, BH requires suitable dependence conditions, and Holm controls FWER. An incomplete family is withheld in full. Separate term families do not guarantee global FDR control. Within-response letters are unchanged. The forest plot uses pointwise link-scale coefficient intervals with separate horizontal scales and no standardization of effect size. Excel output contains the selected component for each attempted response plus the ledger; separate exports can be made for other components. The candidate code and examples have not been executed in R.

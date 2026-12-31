@@ -1,0 +1,32 @@
+---
+title: "Figuras fatoriais e controle de descobertas falsas"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Figuras fatoriais e controle de descobertas falsas}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+## Português
+
+Declare os fatores antes de examinar os valores de P. Em `mixed_contrasts`, `adjust="BH"` ou `"BY"` e `family_scope="within"` ajustam cada desdobramento. `family_scope="pooled"` ajusta uma única vez os valores brutos de todas as comparações do fator focal, sem filtrar testes. Não constitui ajuste entre respostas ou entre fatores focais diferentes. BH pressupõe independência ou dependência positiva adequada; BY admite dependência arbitrária sob valores de P válidos. Os ICs são pontuais para FDR, não intervalos simultâneos. As letras BH/BY em `mixed_cld` são apenas por desdobramento e representam não rejeição, não igualdade.
+
+```{r, eval=FALSE}
+mixed_contrasts(m, factor="B", by=c("A","C"), adjust="BY", family_scope="pooled")
+mixed_plot(m, "main", x="A", style="point")
+mixed_plot(m, "factorial", factors=c("A","B","C"), x="B", style="boxplot", language="pt")
+```
+
+A ordem de `factors` define letras minúsculas, maiúsculas e gregas. Os painéis são definidos pelas demais variáveis. Os losangos e ICs são médias marginais estimadas; os pontos cinza e distribuições representam registros analisados, não unidades independentes. Em modelos não gaussianos, a escala da resposta pode ser exibida enquanto os testes permanecem na escala do link. Respostas transformadas ou agregadas e offsets não nulos bloqueiam a sobreposição. Use `show_data=FALSE` para pontos de médias sem observações. Células não estimáveis e famílias retidas não recebem letras; `n/d` indica ausência de uma letra válida. A auditoria fica em `attr(p,"mixedflow_plot_audit")`.
+
+## English
+
+Specify hypotheses before inspecting P values. Within-slice BH or BY adjustments are distinct from a single pooled adjustment across all slices of one focal factor. BH requires independence or suitable positive dependence; BY allows arbitrary dependence for valid P values. FDR-adjusted decisions do not imply simultaneous confidence intervals. The three alphabets follow the declared factor order. Grey dots and raw distributions show analyzed records, not independent replicates. Diamonds are estimated marginal means with pointwise intervals. The response display need not match the test scale. Shared letters do not prove equivalence. Unsupported or nonestimable families receive no valid letters. The complete inference and data audit is retained on the plot.
+
+## References
+
+- R stats, `p.adjust`: <https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html>
+- ggplot2, `geom_boxplot`: <https://ggplot2.tidyverse.org/reference/geom_boxplot.html>
+- ggplot2, `geom_violin`: <https://ggplot2.tidyverse.org/reference/geom_violin.html>
+
+The candidate code and examples have not been run in R in the development environment.
