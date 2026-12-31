@@ -362,7 +362,11 @@ which prediction you are reading.
 
 - 30 vignettes (`vignettes/v00`-`v29`), from design audit to audited
   release guide.
-- Cheatsheet covering 82/82 exports: `inst/cheatsheets/`.
+- 20 dense English infographics covering 82/82 exports, with atlas:
+  `inst/infographics/image-en/`
+  (`mixedFlowR-infographics-en-0.2.0-atlas.pdf`).
+- Cheatsheet covering 82/82 exports, in the infographics' theme:
+  `inst/cheatsheets/`.
 - `mixed_blocks()` inspects the implementation blocks;
   `mixed_capabilities()` inspects installed optional engines.
 - Heavy engines are optional and fail explicitly when unavailable.

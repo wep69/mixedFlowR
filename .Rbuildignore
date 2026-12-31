@@ -46,3 +46,4 @@
 ^tools/validate_release\.py$
 ^tools/validate_windows\.ps1$
 ^tools/test_validate_release\.py$
+^inst/infographics$
