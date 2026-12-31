@@ -1,8 +1,0 @@
-metric,target,proposed_gate,denominator,status
-type_I,0.05,upper one-sided exact 95% MC bound <= 0.075,all planned replicates; report failures separately; conservative sensitivity counts failure as rejection,planned_not_run
-FWER,0.05,upper one-sided exact 95% MC bound <= 0.075,all planned independent simulated families; conservative failure sensitivity,planned_not_run
-FDR,0.05,upper one-sided 95% bound <= 0.075; Hoeffding bound on independent FDP values,all families; FDP=0 for no rejections; failure sensitivity FDP=1,planned_not_run
-coverage,0.95,lower one-sided exact 95% MC bound >= 0.925,all planned replicates; missing interval counts as no coverage,planned_not_run
-fit_success,1,lower one-sided exact 95% MC bound >= 0.95,all planned fits; singularity separately unless scenario requires nonsingular,planned_not_run
-bias_RMSE,scenario-dependent,report MC uncertainty and predefine parameter-specific threshold in 10A,valid fits and total failures reported,planned_not_run
-negative_design,expected rejection or explicit risk,100% deterministic fixtures pass,all specified fixtures,planned_not_run

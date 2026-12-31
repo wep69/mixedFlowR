@@ -279,7 +279,7 @@
 * Guard likelihood comparisons by engine, sample, response, weights, offsets and estimation method.
 * Require strictly nested fixed effects and identical random structures for lmer tests.
 * Align cluster covariance IDs to the fitted sample. Runtime validation deferred.
-* Previously accepted unverified comparisons now stop explicitly; see audit/RELATORIO_01C.md.
+* Previously accepted unverified comparisons now stop explicitly.
 
 # mixedFlowR 0.1.0.9002
 

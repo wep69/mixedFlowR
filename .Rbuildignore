@@ -1,17 +1,8 @@
 ^mixedFlowR.*\.zip$
 ^mixedFlowR.*\.tar\.gz$
 ^tools/source_audit_report\.json$
-^references$
 ^data-raw$
 ^\.github$
-^ARCHITECTURE\.md$
-^PACKAGE_PLAN\.md$
-^IMPLEMENTATION_SUMMARY\.md$
-^STATE_OF_THE_ART\.md$
-^REFERENCE_VERIFICATION\.md$
-^LOCAL_VALIDATION_WINDOWS\.md$
-^STATIC_VALIDATION\.md$
-^STATIC_VALIDATION\.json$
 ^CITATION\.cff$
 ^HANDOFF\.md$
 ^cheatsheet$
@@ -33,8 +24,6 @@
 ^_pkgdown\.yml$
 ^pkgdown$
 
-^audit$
-^RELATORIO-AO-AUTOR\.md$
 ^tools/validate_snapshot\.py$
 
 ^tools/review_simulation_gates\.py$
